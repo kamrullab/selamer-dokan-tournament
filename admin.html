@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111318"><title>SDT Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/admin.css"><link rel="stylesheet" href="assets/css/admin-fixes.css"><script src="assets/js/admin.js" defer></script>
+</head>
+<body>
+<div class="admin-shell">
+  <aside class="admin-sidebar" id="adminSidebar">
+    <div class="admin-brand"><span>⚽</span><div><b>SDT</b><small>Admin panel</small></div></div>
+    <nav aria-label="Admin navigation">
+      <p>Workspace</p>
+      <button class="side-link active" data-view="overview"><span>▦</span>Overview</button>
+      <button class="side-link" data-view="seasons"><span>◉</span>Seasons</button>
+      <button class="side-link" data-view="teams"><span>♟</span>Teams</button>
+      <button class="side-link" data-view="players"><span>♙</span>Players</button>
+      <button class="side-link" data-view="fixtures"><span>◫</span>Fixtures</button>
+      <button class="side-link" data-view="results"><span>✓</span>Results</button>
+      <button class="side-link" data-view="awards"><span>♛</span>Awards</button>
+      <p>Content</p>
+      <button class="side-link" data-view="news"><span>≡</span>News</button>
+      <button class="side-link" data-view="gallery"><span>▧</span>Gallery</button>
+      <button class="side-link" data-view="sponsors"><span>★</span>Sponsors</button>
+      <p>Management</p>
+      <button class="side-link" data-view="registrations"><span>✉</span>Registrations <i id="registrationBadge">3</i></button>
+      <button class="side-link" data-view="settings"><span>⚙</span>Settings</button>
+    </nav>
+    <div class="sidebar-bottom"><a href="index.html" target="_blank">View website ↗</a><div class="admin-user"><span>AD</span><div><b>Administrator</b><small>Local preview</small></div></div></div>
+  </aside>
+
+  <main class="admin-main">
+    <header class="admin-topbar"><button class="menu-toggle" id="menuToggle" aria-label="Toggle sidebar">☰</button><div><p>Selamer Dokan Tournament</p><strong id="pageTitle">Overview</strong></div><div class="top-actions"><span class="status-dot">Local mode</span><button class="icon-button" id="themeButton" aria-label="Toggle dark mode">◐</button></div></header>
+
+    <div class="admin-content">
+      <section class="admin-view active" id="view-overview" data-title="Overview">
+        <div class="welcome"><div><p class="eyebrow">Season 4 workspace</p><h1>Welcome back, Admin.</h1><p>Manage the tournament website from one place. Supabase will be connected in the next step.</p></div><button class="primary-button" data-quick-add="fixtures">+ Add fixture</button></div>
+        <div class="metric-grid">
+          <article><span class="metric-icon blue">♟</span><div><small>Total teams</small><b id="metricTeams">0</b><em>Across all seasons</em></div></article>
+          <article><span class="metric-icon purple">♙</span><div><small>Players</small><b id="metricPlayers">0</b><em>Registered profiles</em></div></article>
+          <article><span class="metric-icon pink">◫</span><div><small>Upcoming fixtures</small><b id="metricFixtures">0</b><em>Season 4 schedule</em></div></article>
+          <article><span class="metric-icon yellow">✉</span><div><small>Registrations</small><b id="metricRegistrations">0</b><em>Awaiting review</em></div></article>
+          <article><span class="metric-icon green">≡</span><div><small>Published news</small><b id="metricNews">0</b><em>Visible on website</em></div></article>
+        </div>
+        <div class="overview-grid">
+          <article class="panel"><div class="panel-head"><div><small>Latest activity</small><h2>Recent updates</h2></div><button class="text-button" data-go="news">View all →</button></div><div class="activity-list" id="activityList"></div></article>
+          <article class="panel"><div class="panel-head"><div><small>Quick actions</small><h2>Update website</h2></div></div><div class="quick-actions"><button data-quick-add="teams"><span>♟</span><b>Add team</b><small>Create a new team</small></button><button data-quick-add="fixtures"><span>◫</span><b>Add fixture</b><small>Schedule a match</small></button><button data-quick-add="news"><span>≡</span><b>Post news</b><small>Publish an update</small></button><button data-go="registrations"><span>✉</span><b>Registrations</b><small>Review new entries</small></button></div></article>
+        </div>
+        <article class="panel"><div class="panel-head"><div><small>Coming up</small><h2>Next fixtures</h2></div><button class="text-button" data-go="fixtures">Manage fixtures →</button></div><div class="dashboard-fixtures" id="dashboardFixtures"></div></article>
+      </section>
+
+      <section class="admin-view" id="view-seasons" data-title="Seasons">
+        <div class="view-head"><div><p class="eyebrow">Tournament structure</p><h1>Seasons</h1><p>Control tournament editions, dates and registration state.</p></div><button class="primary-button" data-add="seasons">+ Add season</button></div>
+        <div class="season-admin-grid" id="cards-seasons"></div>
+      </section>
+
+      <section class="admin-view" id="view-teams" data-title="Teams">
+        <div class="view-head"><div><p class="eyebrow">Tournament data</p><h1>Teams</h1><p>Add and manage every team that takes part in SDT.</p></div><button class="primary-button" data-add="teams">+ Add team</button></div>
+        <div class="panel table-panel"><div class="table-tools"><label>⌕ <input class="table-search" data-search="teams" placeholder="Search teams..."></label><select class="season-filter" data-filter="teams"><option value="">All seasons</option><option>Season 1</option><option>Season 2</option><option>Season 3</option><option>Season 4</option></select></div><div class="table-wrap"><table><thead><tr><th>Team</th><th>Captain</th><th>Season</th><th>Status</th><th></th></tr></thead><tbody id="table-teams"></tbody></table></div></div>
+      </section>
+
+      <section class="admin-view" id="view-players" data-title="Players">
+        <div class="view-head"><div><p class="eyebrow">Tournament people</p><h1>Players</h1><p>Manage player profiles, teams, positions and shirt numbers.</p></div><button class="primary-button" data-add="players">+ Add player</button></div>
+        <div class="panel table-panel"><div class="table-tools"><label>⌕ <input class="table-search" data-search="players" placeholder="Search players..."></label><select class="season-filter" data-filter="players"><option value="">All seasons</option><option>Season 1</option><option>Season 2</option><option>Season 3</option><option>Season 4</option></select></div><div class="table-wrap"><table><thead><tr><th>Player</th><th>Team</th><th>Position</th><th>Season</th><th>Shirt</th><th></th></tr></thead><tbody id="table-players"></tbody></table></div></div>
+      </section>
+
+      <section class="admin-view" id="view-fixtures" data-title="Fixtures">
+        <div class="view-head"><div><p class="eyebrow">Match centre</p><h1>Fixtures</h1><p>Schedule matches and publish kick-off information.</p></div><button class="primary-button" data-add="fixtures">+ Add fixture</button></div>
+        <div class="panel table-panel"><div class="table-tools"><label>⌕ <input class="table-search" data-search="fixtures" placeholder="Search fixtures..."></label><select class="season-filter" data-filter="fixtures"><option value="">All seasons</option><option>Season 4</option></select></div><div class="table-wrap"><table><thead><tr><th>Match</th><th>Date & time</th><th>Venue</th><th>Status</th><th></th></tr></thead><tbody id="table-fixtures"></tbody></table></div></div>
+      </section>
+
+      <section class="admin-view" id="view-results" data-title="Results">
+        <div class="view-head"><div><p class="eyebrow">Match centre</p><h1>Results</h1><p>Record final scores and completed matches.</p></div><button class="primary-button" data-add="results">+ Add result</button></div>
+        <div class="panel table-panel"><div class="table-tools"><label>⌕ <input class="table-search" data-search="results" placeholder="Search results..."></label></div><div class="table-wrap"><table><thead><tr><th>Match</th><th>Score</th><th>Season</th><th>Date</th><th></th></tr></thead><tbody id="table-results"></tbody></table></div></div>
+      </section>
+
+      <section class="admin-view" id="view-awards" data-title="Awards">
+        <div class="view-head"><div><p class="eyebrow">Honours</p><h1>Awards</h1><p>Manage player awards and season champions shown on the website.</p></div><button class="primary-button" data-add="awards">+ Add award</button></div>
+        <div class="panel table-panel"><div class="table-tools"><label>⌕ <input class="table-search" data-search="awards" placeholder="Search awards..."></label><select class="season-filter" data-filter="awards"><option value="">All seasons</option><option>Season 1</option><option>Season 2</option><option>Season 3</option><option>Season 4</option></select></div><div class="table-wrap"><table><thead><tr><th>Recipient</th><th>Award</th><th>Team</th><th>Season</th><th></th></tr></thead><tbody id="table-awards"></tbody></table></div></div>
+      </section>
+
+      <section class="admin-view" id="view-news" data-title="News">
+        <div class="view-head"><div><p class="eyebrow">Website content</p><h1>News</h1><p>Write announcements and tournament stories.</p></div><button class="primary-button" data-add="news">+ New post</button></div>
+        <div class="content-cards" id="cards-news"></div>
+      </section>
+
+      <section class="admin-view" id="view-gallery" data-title="Gallery">
+        <div class="view-head"><div><p class="eyebrow">Website content</p><h1>Gallery</h1><p>Organise tournament photos by season and event.</p></div><button class="primary-button" data-add="gallery">+ Add photo</button></div>
+        <div class="upload-zone" data-add="gallery"><span>▧</span><b>Upload tournament photos</b><p>Image upload will connect to Supabase Storage.</p></div><div class="gallery-admin-grid" id="cards-gallery"></div>
+      </section>
+
+      <section class="admin-view" id="view-sponsors" data-title="Sponsors">
+        <div class="view-head"><div><p class="eyebrow">Community partners</p><h1>Sponsors</h1><p>Manage the people and organisations supporting SDT.</p></div><button class="primary-button" data-add="sponsors">+ Add sponsor</button></div>
+        <div class="sponsor-admin-grid" id="cards-sponsors"></div>
+      </section>
+
+      <section class="admin-view" id="view-registrations" data-title="Registrations">
+        <div class="view-head"><div><p class="eyebrow">Season 4 entries</p><h1>Registrations</h1><p>Review team applications submitted through the website.</p></div><button class="secondary-button" id="exportButton">Export CSV</button></div>
+        <div class="panel table-panel"><div class="table-tools"><label>⌕ <input class="table-search" data-search="registrations" placeholder="Search registrations..."></label><select class="season-filter" id="registrationStatus"><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select></div><div class="table-wrap"><table><thead><tr><th>Team</th><th>Captain</th><th>Phone</th><th>Players</th><th>Status</th><th></th></tr></thead><tbody id="table-registrations"></tbody></table></div></div>
+      </section>
+
+      <section class="admin-view" id="view-settings" data-title="Settings">
+        <div class="view-head"><div><p class="eyebrow">Configuration</p><h1>Settings</h1><p>Basic tournament and website information.</p></div></div>
+        <form class="settings-grid" id="settingsForm"><article class="panel"><div class="panel-head"><div><small>General</small><h2>Tournament details</h2></div></div><label>Tournament name<input name="tournamentName" value="Selamer Dokan Tournament"></label><label>Current season<select name="currentSeason"><option>Season 1</option><option>Season 2</option><option>Season 3</option><option selected>Season 4</option></select></label><label>Registration status<select name="registrationOpen"><option value="true">Open</option><option value="false">Closed</option></select></label></article><article class="panel"><div class="panel-head"><div><small>Contact and map</small><h2>Public information</h2></div></div><label>Facebook page<input name="facebook" value="https://facebook.com/selamerdokantournament"></label><label>Public address<input name="location" value="Selamer Dokan, Mirwarishpur, Begumganj, Noakhali, Bangladesh"></label><label>Map label<input name="mapLabel" value="Noakhali"></label><div class="settings-coordinate-row"><label>Latitude<input name="mapLatitude" type="number" step="any" value="22.8696"></label><label>Longitude<input name="mapLongitude" type="number" step="any" value="91.0995"></label></div><a class="settings-map-preview" id="settingsMapPreview" href="https://www.google.com/maps/search/?api=1&amp;query=22.8696%2C91.0995" target="_blank" rel="noopener">Preview location in Google Maps ↗</a><label>Contact phone<input name="contactPhone" placeholder="+880..."></label></article><div class="settings-save"><button class="primary-button" type="submit">Save settings</button><span id="settingsMessage"></span></div></form>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="dataModal" hidden><div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><small id="modalEyebrow">Add content</small><h2 id="modalTitle">Add item</h2></div><button id="modalClose" aria-label="Close">×</button></div><form id="dataForm"><input type="hidden" name="entity"><input type="hidden" name="recordId"><div class="modal-fields" id="modalFields"></div><div class="modal-actions"><button class="secondary-button" type="button" id="modalCancel">Cancel</button><button class="primary-button" type="submit">Save</button></div></form></div></div>
+<div class="modal-backdrop" id="registrationModal" hidden><div class="admin-modal registration-modal" role="dialog" aria-modal="true" aria-labelledby="registrationModalTitle"><div class="modal-head"><div><small>Team application</small><h2 id="registrationModalTitle">Registration details</h2></div><button id="registrationModalClose" aria-label="Close">×</button></div><div class="registration-details" id="registrationDetails"></div><div class="modal-actions" id="registrationModalActions"><button class="secondary-button" type="button" id="registrationReject">Reject</button><button class="primary-button" type="button" id="registrationApprove">Accept registration</button></div></div></div>
+<div class="toast" id="adminToast" role="status"></div>
+</body></html>

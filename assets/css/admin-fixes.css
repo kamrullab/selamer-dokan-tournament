@@ -1,0 +1,144 @@
+.admin-sidebar nav {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.admin-sidebar nav::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.admin-sidebar {
+  overscroll-behavior: contain;
+}
+
+.admin-main {
+  min-width: 0;
+}
+
+@media (max-height: 760px) and (min-width: 801px) {
+  .admin-brand { height: 66px; }
+  .admin-sidebar nav { padding-top: 9px; padding-bottom: 9px; }
+  .admin-sidebar nav p { padding-top: 8px; padding-bottom: 4px; }
+  .side-link { padding-top: 8px; padding-bottom: 8px; }
+  .sidebar-bottom { padding-top: 10px; padding-bottom: 10px; }
+  .sidebar-bottom > a { margin-bottom: 9px; padding: 7px; }
+}
+
+.settings-coordinate-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.settings-map-preview {
+  display: inline-block;
+  margin-top: 14px;
+  color: var(--blue);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .settings-coordinate-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+.admin-modal {
+  width: min(520px, 100%);
+  max-height: 86vh;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.admin-modal::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.modal-fields textarea.rich-editor-hidden {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+.modal-head {
+  padding: 14px 18px;
+}
+
+.modal-head h2 {
+  font-size: 20px;
+}
+
+.modal-fields {
+  padding: 15px 18px;
+  gap: 10px 12px;
+}
+
+.modal-fields input,
+.modal-fields select {
+  padding: 8px 9px;
+}
+
+.rich-toolbar {
+  padding: 4px;
+  gap: 3px;
+}
+
+.rich-toolbar button {
+  min-width: 28px;
+  width: auto;
+  height: 27px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.rich-toolbar .toolbar-divider {
+  height: 18px;
+  margin: 0 2px;
+}
+
+.rich-editor {
+  min-height: 90px;
+  max-height: 145px;
+  padding: 10px;
+  font-size: 14px;
+}
+
+.modal-actions {
+  padding: 11px 18px;
+}
+
+.modal-actions .primary-button,
+.modal-actions .secondary-button {
+  padding: 8px 14px;
+}
+
+@media (min-width: 561px) {
+  .admin-modal {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-modal {
+    width: 100%;
+    max-height: calc(100vh - 20px);
+  }
+
+  .modal-fields {
+    padding: 13px;
+  }
+
+  .rich-editor {
+    min-height: 100px;
+    max-height: 180px;
+  }
+}
