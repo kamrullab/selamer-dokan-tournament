@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Selamer Dokan Tournament football logo">
+  <rect width="128" height="128" rx="24" fill="#ffd43b"/>
+  <circle cx="64" cy="64" r="43" fill="#fff" stroke="#111318" stroke-width="7"/>
+  <polygon points="64,43 77,53 72,69 56,69 51,53" fill="#111318"/>
+  <path d="M64 21v22M23 54l28-1M39 98l17-29M89 98L72 69M105 54L77 53" fill="none" stroke="#111318" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M37 31l10 23-23 13M91 31L78 53l26 14M22 78l17 20 27 8M106 78L89 98l-27 8" fill="none" stroke="#111318" stroke-width="5" stroke-linejoin="round"/>
+</svg>

@@ -2,6 +2,8 @@
 
 A responsive community football tournament website and administration dashboard for **Selamer Dokan Tournament (SDT)** in Mirwarishpur, Begumganj, Noakhali, Bangladesh.
 
+Live website: [selamerdokantournament.xyz](https://selamerdokantournament.xyz/)
+
 The project presents tournament history, teams, awards, fixtures, results, news, sponsors, gallery content, registration, and location information through a bold football-inspired interface.
 
 > The repository currently contains the complete frontend and a local-mode admin dashboard. Supabase authentication and database integration are planned for the next phase.
@@ -18,6 +20,7 @@ The project presents tournament history, teams, awards, fixtures, results, news,
 - Google Maps location integration
 - Mobile navigation and responsive footer
 - Accessible labels, keyboard interactions, and reduced-motion support
+- Page-specific SEO metadata, canonical URLs, social sharing image, sitemap, robots rules, favicon, and web app manifest
 - Dedicated developer profile and independence disclaimer
 
 ### Admin Dashboard
@@ -53,6 +56,11 @@ The project presents tournament history, teams, awards, fixtures, results, news,
 - admin.html: Administration dashboard preview
 - assets/css: Public and admin styles
 - assets/js: Public and admin scripts
+- assets/images/og-image.png: Open Graph and social sharing preview
+- favicon.svg: Browser and installable-app icon
+- sitemap.xml and robots.txt: Search engine discovery rules
+- site.webmanifest: Installable web app metadata
+- _headers: Cloudflare Pages security and asset-cache headers
 
 ## Run Locally
 

@@ -1,0 +1,18 @@
+{
+  "name": "Selamer Dokan Tournament",
+  "short_name": "SDT",
+  "description": "Community football tournament in Mirwarishpur, Noakhali.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fffdf4",
+  "theme_color": "#111318",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

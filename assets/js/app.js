@@ -67,6 +67,51 @@ if (reduceMotion || !("IntersectionObserver" in window)) {
   reveals.forEach(item => revealObserver.observe(item));
 }
 
+const avatarColors = ["#f53f8c","#3264e8","#ffb800","#7c4de2","#18a873","#ef5939","#00a6a6"];
+function playerNameFrom(info) {
+  const copy = info.cloneNode(true);
+  copy.querySelector("small")?.remove();
+  return copy.textContent.trim();
+}
+function colorFor(name) {
+  const total = [...name].reduce((sum,char) => sum + char.codePointAt(0), 0);
+  return avatarColors[total % avatarColors.length];
+}
+function makeGeneratedAvatar(name) {
+  const avatar = document.createElement("div");
+  avatar.className = "player-avatar generated-avatar";
+  const image = document.createElement("img");
+  const background = colorFor(name).slice(1);
+  image.src = "https://api.dicebear.com/11.x/adventurer/svg?seed=" + encodeURIComponent(name) + "&backgroundColor=" + background + "&size=96";
+  image.alt = name + " generated profile avatar";
+  image.loading = "lazy";
+  image.addEventListener("error", () => {
+    avatar.classList.add("generic-avatar");
+    avatar.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="23" r="13" fill="currentColor"/><path d="M10 58c2-14 11-21 22-21s20 7 22 21" fill="currentColor"/></svg>';
+  }, { once:true });
+  avatar.appendChild(image);
+  return avatar;
+}
+document.querySelectorAll(".award li").forEach(row => {
+  const info = row.querySelector("span");
+  if (!info || row.querySelector(".player-avatar")) return;
+  const name = playerNameFrom(info);
+  const photo = info.dataset.photo?.trim();
+  if (!photo) {
+    row.insertBefore(makeGeneratedAvatar(name), info);
+    return;
+  }
+  const avatar = document.createElement("div");
+  avatar.className = "player-avatar has-photo";
+  const image = document.createElement("img");
+  image.src = photo;
+  image.alt = name;
+  image.loading = "lazy";
+  image.addEventListener("error", () => avatar.replaceWith(makeGeneratedAvatar(name)), { once:true });
+  avatar.appendChild(image);
+  row.insertBefore(avatar, info);
+});
+
 const form = document.querySelector("#registrationForm");
 const result = document.querySelector("#formResult");
 const output = document.querySelector("#messageOutput");
