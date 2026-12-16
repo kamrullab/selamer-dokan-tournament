@@ -100,11 +100,7 @@ document.querySelectorAll(".award li").forEach(row => {
   if (!info) return;
   const name = playerNameFrom(info);
   const existingAvatar = row.querySelector(".generated-avatar img");
-  if (existingAvatar) {
-    existingAvatar.src = generatedAvatarSource(name);
-    existingAvatar.alt = name + " generated young male profile avatar";
-    return;
-  }
+  if (existingAvatar) return;
   if (row.querySelector(".player-avatar")) return;
   const photo = info.dataset.photo?.trim();
   if (!photo) {
