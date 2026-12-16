@@ -82,7 +82,7 @@ function makeGeneratedAvatar(name) {
   avatar.className = "player-avatar generated-avatar";
   const image = document.createElement("img");
   const background = colorFor(name).slice(1);
-  image.src = "https://api.dicebear.com/11.x/adventurer/svg?seed=" + encodeURIComponent(name) + "&backgroundColor=" + background + "&size=96";
+  image.src = "https://api.dicebear.com/11.x/avataaars/svg?seed=" + encodeURIComponent(name) + "&facialHairProbability=100&backgroundColor=" + background + "&size=96";
   image.alt = name + " generated profile avatar";
   image.loading = "lazy";
   image.addEventListener("error", () => {
