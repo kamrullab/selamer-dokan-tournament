@@ -8,6 +8,10 @@
   const signOutButton = document.querySelector("#adminSignOut");
   const usersTable = document.querySelector("#adminUsersTable");
   const refreshUsersButton = document.querySelector("#refreshUsers");
+  const inviteForm = document.querySelector("#adminInviteForm");
+  const inviteEmail = document.querySelector("#adminInviteEmail");
+  const inviteRole = document.querySelector("#adminInviteRole");
+  const inviteMessage = document.querySelector("#adminInviteMessage");
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
@@ -58,12 +62,23 @@
       return;
     }
 
-    if (!data.length) {
+    const { data:invitations, error:invitationError } = await window.sdtSupabase
+      .from("admin_invitations")
+      .select("id,email,role,status,created_at")
+      .eq("status", "pending")
+      .order("created_at", { ascending:false });
+
+    if (invitationError) {
+      usersTable.innerHTML = `<tr><td colspan="5">${escapeHtml(invitationError.message)}</td></tr>`;
+      return;
+    }
+
+    if (!data.length && !invitations.length) {
       usersTable.innerHTML = '<tr><td colspan="5">No other users have signed in yet.</td></tr>';
       return;
     }
 
-    usersTable.innerHTML = data.map(user => `
+    const userRows = data.map(user => `
       <tr>
         <td><strong>${escapeHtml(user.full_name || "Unnamed user")}</strong></td>
         <td><span class="user-email">${escapeHtml(user.email || "No email")}</span></td>
@@ -71,6 +86,15 @@
         <td>${new Date(user.created_at).toLocaleDateString()}</td>
         <td><select class="user-role-select" data-user-id="${escapeHtml(user.id)}" aria-label="Access for ${escapeHtml(user.email)}"><option value="viewer" ${user.role === "viewer" ? "selected" : ""}>Viewer</option><option value="editor" ${user.role === "editor" ? "selected" : ""}>Editor</option><option value="admin" ${user.role === "admin" ? "selected" : ""}>Admin</option></select></td>
       </tr>`).join("");
+    const invitationRows = invitations.map(invitation => `
+      <tr>
+        <td><strong>Invitation pending</strong></td>
+        <td><span class="user-email">${escapeHtml(invitation.email)}</span></td>
+        <td><span class="role-pill ${escapeHtml(invitation.role)}">${escapeHtml(invitation.role)}</span></td>
+        <td>${new Date(invitation.created_at).toLocaleDateString()}</td>
+        <td><span class="invite-status">Waiting for sign-in</span></td>
+      </tr>`).join("");
+    usersTable.innerHTML = userRows + invitationRows;
 
     usersTable.querySelectorAll(".user-role-select").forEach(select => {
       select.addEventListener("change", async () => {
@@ -112,6 +136,41 @@
       window.location.reload();
     });
     refreshUsersButton?.addEventListener("click", loadUsers);
+    inviteForm?.addEventListener("submit", async event => {
+      event.preventDefault();
+      const targetEmail = inviteEmail.value.trim().toLowerCase();
+      const targetRole = inviteRole.value;
+      if (!targetEmail) return;
+      const submitButton = inviteForm.querySelector('button[type="submit"]');
+      submitButton.disabled = true;
+      inviteMessage.textContent = "Creating secure invitation...";
+      inviteMessage.style.color = "";
+
+      const { error:inviteError } = await client.rpc("invite_admin", {
+        target_email:targetEmail,
+        target_role:targetRole
+      });
+
+      if (!inviteError) {
+        const redirectTo = `${window.location.origin}${window.location.pathname}`;
+        const { error:emailError } = await client.auth.signInWithOtp({
+          email:targetEmail,
+          options:{ emailRedirectTo:redirectTo, shouldCreateUser:true }
+        });
+        if (emailError) {
+          inviteMessage.textContent = `Access saved, but the email could not be sent: ${emailError.message}`;
+          inviteMessage.style.color = "#b42318";
+        } else {
+          inviteMessage.textContent = `Invitation sent to ${targetEmail}.`;
+          inviteForm.reset();
+        }
+      } else {
+        inviteMessage.textContent = inviteError.message;
+        inviteMessage.style.color = "#b42318";
+      }
+      submitButton.disabled = false;
+      await loadUsers();
+    });
 
     const { data:{ session } } = await client.auth.getSession();
     if (!session) {

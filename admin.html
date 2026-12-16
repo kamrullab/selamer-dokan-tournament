@@ -119,7 +119,8 @@
       </section>
 
       <section class="admin-view superadmin-only" id="view-users" data-title="Administrators" hidden>
-        <div class="view-head"><div><p class="eyebrow">Superadmin only</p><h1>Administrators</h1><p>Review registered users and control dashboard access. The protected superadmin account is never returned to ordinary admins.</p></div><button class="secondary-button" id="refreshUsers" type="button">Refresh users</button></div>
+        <div class="view-head"><div><p class="eyebrow">Superadmin only</p><h1>Administrators</h1><p>Invite new administrators, review registered users and control dashboard access. The protected superadmin account is never shown.</p></div><button class="secondary-button" id="refreshUsers" type="button">Refresh users</button></div>
+        <form class="admin-invite panel" id="adminInviteForm"><div><small>Invite dashboard user</small><h2>Give new access</h2><p>The recipient receives a secure email link and automatically gets the selected role after signing in.</p></div><label>Email address<input id="adminInviteEmail" type="email" required placeholder="newadmin@example.com"></label><label>Access level<select id="adminInviteRole"><option value="admin">Admin, full access</option><option value="editor">Editor, content access</option></select></label><button class="primary-button" type="submit">Send invitation</button><span id="adminInviteMessage"></span></form>
         <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>User</th><th>Email</th><th>Access</th><th>Joined</th><th></th></tr></thead><tbody id="adminUsersTable"><tr><td colspan="5">Loading users...</td></tr></tbody></table></div></div>
       </section>
     </div>
