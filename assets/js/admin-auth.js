@@ -4,7 +4,10 @@
   const authPanel = document.querySelector("#adminAuth");
   const loginForm = document.querySelector("#adminLoginForm");
   const emailInput = document.querySelector("#adminLoginEmail");
+  const passwordInput = document.querySelector("#adminLoginPassword");
   const message = document.querySelector("#adminAuthMessage");
+  const forgotButton = document.querySelector("#forgotPasswordButton");
+  const activateButton = document.querySelector("#activateAccountButton");
   const signOutButton = document.querySelector("#adminSignOut");
   const usersTable = document.querySelector("#adminUsersTable");
   const refreshUsersButton = document.querySelector("#refreshUsers");
@@ -12,6 +15,16 @@
   const inviteEmail = document.querySelector("#adminInviteEmail");
   const inviteRole = document.querySelector("#adminInviteRole");
   const inviteMessage = document.querySelector("#adminInviteMessage");
+  const flowModal = document.querySelector("#authFlowModal");
+  const flowTitle = document.querySelector("#authFlowTitle");
+  const flowText = document.querySelector("#authFlowText");
+  const flowClose = document.querySelector("#authFlowClose");
+  const flowContinue = document.querySelector("#authFlowContinue");
+  const forgotForm = document.querySelector("#forgotPasswordForm");
+  const forgotEmail = document.querySelector("#forgotPasswordEmail");
+  const newPasswordForm = document.querySelector("#newPasswordForm");
+  const newPassword = document.querySelector("#newPassword");
+  const confirmNewPassword = document.querySelector("#confirmNewPassword");
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
@@ -20,6 +33,24 @@
   function setMessage(text, isError = false) {
     message.textContent = text;
     message.style.color = isError ? "#b42318" : "";
+  }
+
+  function openAuthFlow(mode, title, text) {
+    flowTitle.textContent = title;
+    flowText.textContent = text;
+    forgotForm.hidden = mode !== "forgot";
+    newPasswordForm.hidden = mode !== "password";
+    flowContinue.hidden = mode !== "status";
+    flowClose.hidden = mode === "password";
+    flowModal.hidden = false;
+    if (mode === "forgot") setTimeout(() => forgotEmail.focus(), 50);
+    if (mode === "password") setTimeout(() => newPassword.focus(), 50);
+  }
+
+  function closeAuthFlow() {
+    flowModal.hidden = true;
+    forgotForm.reset();
+    newPasswordForm.reset();
   }
 
   function showLogin(text, isError = false) {
@@ -122,14 +153,81 @@
     loginForm.addEventListener("submit", async event => {
       event.preventDefault();
       const email = emailInput.value.trim().toLowerCase();
-      if (!email) return;
+      const password = passwordInput.value;
+      if (!email || !password) return;
       loginForm.querySelector("button").disabled = true;
-      setMessage("Sending your secure sign-in link...");
-      const redirectTo = `${window.location.origin}${window.location.pathname}`;
-      const { error } = await client.auth.signInWithOtp({ email, options:{ emailRedirectTo:redirectTo, shouldCreateUser:true } });
+      setMessage("Confirming your secure login...");
+      const { error } = await client.auth.signInWithPassword({ email, password });
       loginForm.querySelector("button").disabled = false;
-      setMessage(error ? error.message : "Check your email and open the secure sign-in link.", Boolean(error));
+      if (error) {
+        setMessage(error.message, true);
+        return;
+      }
+      openAuthFlow("status", "Login confirmed", "Your identity has been verified. Continue to the protected dashboard.");
+      flowContinue.onclick = () => window.location.reload();
     });
+
+    forgotButton.addEventListener("click", () => {
+      forgotEmail.value = emailInput.value.trim();
+      openAuthFlow("forgot", "Reset your password", "Enter your account email. Supabase will send a secure password-reset link.");
+    });
+
+    activateButton.addEventListener("click", async () => {
+      const email = emailInput.value.trim().toLowerCase();
+      if (!email) {
+        setMessage("Enter your authorised email first.", true);
+        emailInput.focus();
+        return;
+      }
+      activateButton.disabled = true;
+      setMessage("Sending your account activation link...");
+      const redirectTo = `${window.location.origin}${window.location.pathname}?invited=1`;
+      const { error } = await client.auth.signInWithOtp({ email, options:{ emailRedirectTo:redirectTo, shouldCreateUser:true } });
+      activateButton.disabled = false;
+      openAuthFlow("status", error ? "Activation failed" : "Activation email sent", error ? error.message : "Open the secure link in your email, then create your password.");
+      flowContinue.onclick = closeAuthFlow;
+    });
+
+    forgotForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const email = forgotEmail.value.trim().toLowerCase();
+      const button = forgotForm.querySelector("button");
+      button.disabled = true;
+      flowText.textContent = "Sending the secure reset link...";
+      const redirectTo = `${window.location.origin}${window.location.pathname}?reset=1`;
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+      button.disabled = false;
+      openAuthFlow("status", error ? "Reset request failed" : "Reset email sent", error ? error.message : "Check your email and open the password-reset link to continue.");
+      flowContinue.onclick = closeAuthFlow;
+    });
+
+    newPasswordForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const password = newPassword.value;
+      if (password !== confirmNewPassword.value) {
+        flowText.textContent = "The two passwords do not match.";
+        return;
+      }
+      if (password.length < 8 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
+        flowText.textContent = "Use at least 8 characters with uppercase, lowercase and a number.";
+        return;
+      }
+      const button = newPasswordForm.querySelector("button");
+      button.disabled = true;
+      flowText.textContent = "Saving your new password securely...";
+      const { error } = await client.auth.updateUser({ password });
+      button.disabled = false;
+      if (error) {
+        flowText.textContent = error.message;
+        return;
+      }
+      history.replaceState({}, document.title, window.location.pathname);
+      openAuthFlow("status", "Password saved", "Your password has been updated. You can now use email and password for future logins.");
+      flowContinue.onclick = () => window.location.reload();
+    });
+
+    flowClose.addEventListener("click", closeAuthFlow);
+    flowModal.addEventListener("click", event => { if (event.target === flowModal && !flowClose.hidden) closeAuthFlow(); });
 
     signOutButton.addEventListener("click", async () => {
       await client.auth.signOut();
@@ -152,7 +250,7 @@
       });
 
       if (!inviteError) {
-        const redirectTo = `${window.location.origin}${window.location.pathname}`;
+        const redirectTo = `${window.location.origin}${window.location.pathname}?invited=1`;
         const { error:emailError } = await client.auth.signInWithOtp({
           email:targetEmail,
           options:{ emailRedirectTo:redirectTo, shouldCreateUser:true }
@@ -192,6 +290,12 @@
 
     window.sdtAdminProfile = profile;
     showDashboard(profile);
+    const flow = new URLSearchParams(window.location.search);
+    if (flow.has("reset")) {
+      openAuthFlow("password", "Create a new password", "Your reset link is confirmed. Choose a new password to finish recovery.");
+    } else if (flow.has("invited")) {
+      openAuthFlow("password", "Finish account setup", "Your email is confirmed. Create a password for future dashboard logins.");
+    }
   } catch (error) {
     showLogin(error.message || "Admin authentication could not be started.", true);
   }

@@ -13,9 +13,11 @@
   <form class="admin-auth-card" id="adminLoginForm">
     <a class="auth-brand" href="index.html"><span>⚽</span><b>SDT</b></a>
     <p class="eyebrow">Protected workspace</p><h1>Admin sign in</h1>
-    <p id="adminAuthMessage">Enter your authorised email. We will send a secure sign-in link.</p>
+    <p id="adminAuthMessage">Sign in with your authorised email and password.</p>
     <label>Email address<input id="adminLoginEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-    <button class="primary-button" type="submit">Send secure sign-in link</button>
+    <label>Password<input id="adminLoginPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="Enter your password"></label>
+    <button class="primary-button" type="submit">Sign in securely</button>
+    <div class="auth-help"><button id="forgotPasswordButton" type="button">Forgot password?</button><button id="activateAccountButton" type="button">First-time activation</button></div>
     <a class="auth-back" href="index.html">Return to website</a>
   </form>
 </section>
@@ -131,4 +133,13 @@
 <div class="modal-backdrop" id="registrationModal" hidden><div class="admin-modal registration-modal" role="dialog" aria-modal="true" aria-labelledby="registrationModalTitle"><div class="modal-head"><div><small>Team application</small><h2 id="registrationModalTitle">Registration details</h2></div><button id="registrationModalClose" aria-label="Close">×</button></div><div class="registration-details" id="registrationDetails"></div><div class="modal-actions" id="registrationModalActions"><button class="secondary-button" type="button" id="registrationReject">Reject</button><button class="primary-button" type="button" id="registrationApprove">Accept registration</button></div></div></div>
 <div class="toast" id="adminToast" role="status"></div>
 <button class="admin-signout" id="adminSignOut" type="button" hidden>Sign out</button>
+<div class="auth-flow-backdrop" id="authFlowModal" hidden>
+  <section class="auth-flow-card" role="dialog" aria-modal="true" aria-labelledby="authFlowTitle">
+    <button class="auth-flow-close" id="authFlowClose" type="button" aria-label="Close">×</button>
+    <p class="eyebrow">Secure account</p><h2 id="authFlowTitle">Account verification</h2><p id="authFlowText"></p>
+    <form id="forgotPasswordForm" hidden><label>Account email<input id="forgotPasswordEmail" type="email" autocomplete="email" required></label><button class="primary-button" type="submit">Send reset link</button></form>
+    <form id="newPasswordForm" hidden><label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required></label><label>Confirm new password<input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" required></label><small>Use at least 8 characters with uppercase, lowercase and a number.</small><button class="primary-button" type="submit">Save new password</button></form>
+    <button class="primary-button auth-flow-continue" id="authFlowContinue" type="button" hidden>Continue</button>
+  </section>
+</div>
 </body></html>
