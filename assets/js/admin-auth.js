@@ -148,6 +148,7 @@
     const client = window.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey, {
       auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true }
     });
+    const adminReturnUrl = "https://selamerdokantournament.xyz/admin.html";
     window.sdtSupabase = client;
 
     loginForm.addEventListener("submit", async event => {
@@ -181,7 +182,7 @@
       }
       activateButton.disabled = true;
       setMessage("Sending your account activation link...");
-      const redirectTo = `${window.location.origin}${window.location.pathname}?invited=1`;
+      const redirectTo = `${adminReturnUrl}?invited=1`;
       const { error } = await client.auth.signInWithOtp({ email, options:{ emailRedirectTo:redirectTo, shouldCreateUser:true } });
       activateButton.disabled = false;
       openAuthFlow("status", error ? "Activation failed" : "Activation email sent", error ? error.message : "Open the secure link in your email, then create your password.");
@@ -194,7 +195,7 @@
       const button = forgotForm.querySelector("button");
       button.disabled = true;
       flowText.textContent = "Sending the secure reset link...";
-      const redirectTo = `${window.location.origin}${window.location.pathname}?reset=1`;
+      const redirectTo = `${adminReturnUrl}?reset=1`;
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
       button.disabled = false;
       openAuthFlow("status", error ? "Reset request failed" : "Reset email sent", error ? error.message : "Check your email and open the password-reset link to continue.");
@@ -250,7 +251,7 @@
       });
 
       if (!inviteError) {
-        const redirectTo = `${window.location.origin}${window.location.pathname}?invited=1`;
+        const redirectTo = `${adminReturnUrl}?invited=1`;
         const { error:emailError } = await client.auth.signInWithOtp({
           email:targetEmail,
           options:{ emailRedirectTo:redirectTo, shouldCreateUser:true }
