@@ -2,7 +2,7 @@
 
 if (window.location.hash.includes("access_token=") || window.location.hash.includes("refresh_token=")) {
   const recovery = window.location.hash.includes("type=recovery");
-  const destination = recovery ? "/admin.html?reset=1" : "/admin.html?invited=1";
+  const destination = recovery ? "/admin?reset=1" : "/admin?invited=1";
   window.location.replace(destination + window.location.hash);
 }
 

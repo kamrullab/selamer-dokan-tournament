@@ -148,7 +148,7 @@
     const client = window.supabase.createClient(config.supabaseUrl, config.supabasePublishableKey, {
       auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true }
     });
-    const adminReturnUrl = "https://selamerdokantournament.xyz/admin.html";
+    const adminReturnUrl = "https://selamerdokantournament.xyz/admin";
     window.sdtSupabase = client;
 
     loginForm.addEventListener("submit", async event => {
