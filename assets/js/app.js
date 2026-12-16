@@ -77,13 +77,16 @@ function colorFor(name) {
   const total = [...name].reduce((sum,char) => sum + char.codePointAt(0), 0);
   return avatarColors[total % avatarColors.length];
 }
+function generatedAvatarSource(name) {
+  const background = colorFor(name).slice(1);
+  return "https://api.dicebear.com/11.x/avataaars/svg?seed=" + encodeURIComponent(name) + "&topVariant=shortCurly,shortFlat,shortRound,shortWaved,sides,theCaesar,theCaesarAndSidePart&facialHairVariant=beardLight&facialHairProbability=65&clothesVariant=hoodie,shirtCrewNeck,graphicShirt&backgroundColor=" + background + "&size=96";
+}
 function makeGeneratedAvatar(name) {
   const avatar = document.createElement("div");
   avatar.className = "player-avatar generated-avatar";
   const image = document.createElement("img");
-  const background = colorFor(name).slice(1);
-  image.src = "https://api.dicebear.com/11.x/avataaars/svg?seed=" + encodeURIComponent(name) + "&facialHairProbability=100&backgroundColor=" + background + "&size=96";
-  image.alt = name + " generated profile avatar";
+  image.src = generatedAvatarSource(name);
+  image.alt = name + " generated young male profile avatar";
   image.loading = "lazy";
   image.addEventListener("error", () => {
     avatar.classList.add("generic-avatar");
@@ -94,8 +97,15 @@ function makeGeneratedAvatar(name) {
 }
 document.querySelectorAll(".award li").forEach(row => {
   const info = row.querySelector("span");
-  if (!info || row.querySelector(".player-avatar")) return;
+  if (!info) return;
   const name = playerNameFrom(info);
+  const existingAvatar = row.querySelector(".generated-avatar img");
+  if (existingAvatar) {
+    existingAvatar.src = generatedAvatarSource(name);
+    existingAvatar.alt = name + " generated young male profile avatar";
+    return;
+  }
+  if (row.querySelector(".player-avatar")) return;
   const photo = info.dataset.photo?.trim();
   if (!photo) {
     row.insertBefore(makeGeneratedAvatar(name), info);
