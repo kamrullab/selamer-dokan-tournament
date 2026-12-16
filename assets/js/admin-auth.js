@@ -207,8 +207,8 @@
         flowText.textContent = "The two passwords do not match.";
         return;
       }
-      if (password.length < 8 || !/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
-        flowText.textContent = "Use at least 8 characters with uppercase, lowercase and a number.";
+      if (password.length < 8) {
+        flowText.textContent = "Your password must contain at least 8 characters.";
         return;
       }
       const button = newPasswordForm.querySelector("button");
@@ -288,12 +288,19 @@
     }
 
     window.sdtAdminProfile = profile;
-    showDashboard(profile);
     const flow = new URLSearchParams(window.location.search);
     if (flow.has("reset")) {
+      authPanel.hidden = true;
+      document.body.classList.add("auth-pending");
+      signOutButton.hidden = true;
       openAuthFlow("password", "Create a new password", "Your reset link is confirmed. Choose a new password to finish recovery.");
     } else if (flow.has("invited")) {
+      authPanel.hidden = true;
+      document.body.classList.add("auth-pending");
+      signOutButton.hidden = true;
       openAuthFlow("password", "Finish account setup", "Your email is confirmed. Create a password for future dashboard logins.");
+    } else {
+      showDashboard(profile);
     }
   } catch (error) {
     showLogin(error.message || "Admin authentication could not be started.", true);
