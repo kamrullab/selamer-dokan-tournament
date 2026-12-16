@@ -7,7 +7,6 @@
   const passwordInput = document.querySelector("#adminLoginPassword");
   const message = document.querySelector("#adminAuthMessage");
   const forgotButton = document.querySelector("#forgotPasswordButton");
-  const activateButton = document.querySelector("#activateAccountButton");
   const signOutButton = document.querySelector("#adminSignOut");
   const usersTable = document.querySelector("#adminUsersTable");
   const refreshUsersButton = document.querySelector("#refreshUsers");
@@ -25,6 +24,7 @@
   const newPasswordForm = document.querySelector("#newPasswordForm");
   const newPassword = document.querySelector("#newPassword");
   const confirmNewPassword = document.querySelector("#confirmNewPassword");
+  const RESET_COOLDOWN_MS = 90000;
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
@@ -51,6 +51,13 @@
     flowModal.hidden = true;
     forgotForm.reset();
     newPasswordForm.reset();
+  }
+
+  function friendlyAuthError(error, fallback = "The request could not be completed.") {
+    const text = String(error?.message || fallback);
+    if (/rate limit|too many requests/i.test(text)) return "Too many email requests. Please wait a few minutes before trying again.";
+    if (/invalid login credentials/i.test(text)) return "The email or password is incorrect.";
+    return text;
   }
 
   function showLogin(text, isError = false) {
@@ -161,7 +168,7 @@
       const { error } = await client.auth.signInWithPassword({ email, password });
       loginForm.querySelector("button").disabled = false;
       if (error) {
-        setMessage(error.message, true);
+        setMessage(friendlyAuthError(error), true);
         return;
       }
       openAuthFlow("status", "Login confirmed", "Your identity has been verified. Continue to the protected dashboard.");
@@ -173,32 +180,23 @@
       openAuthFlow("forgot", "Reset your password", "Enter your account email. Supabase will send a secure password-reset link.");
     });
 
-    activateButton.addEventListener("click", async () => {
-      const email = emailInput.value.trim().toLowerCase();
-      if (!email) {
-        setMessage("Enter your authorised email first.", true);
-        emailInput.focus();
-        return;
-      }
-      activateButton.disabled = true;
-      setMessage("Sending your account activation link...");
-      const redirectTo = `${adminReturnUrl}?invited=1`;
-      const { error } = await client.auth.signInWithOtp({ email, options:{ emailRedirectTo:redirectTo, shouldCreateUser:true } });
-      activateButton.disabled = false;
-      openAuthFlow("status", error ? "Activation failed" : "Activation email sent", error ? error.message : "Open the secure link in your email, then create your password.");
-      flowContinue.onclick = closeAuthFlow;
-    });
-
     forgotForm.addEventListener("submit", async event => {
       event.preventDefault();
       const email = forgotEmail.value.trim().toLowerCase();
       const button = forgotForm.querySelector("button");
+      const lastRequest = Number(localStorage.getItem("sdt_password_reset_requested_at") || 0);
+      const remaining = RESET_COOLDOWN_MS - (Date.now() - lastRequest);
+      if (remaining > 0) {
+        flowText.textContent = `Please wait ${Math.ceil(remaining / 1000)} seconds before requesting another email.`;
+        return;
+      }
       button.disabled = true;
       flowText.textContent = "Sending the secure reset link...";
       const redirectTo = `${adminReturnUrl}?reset=1`;
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+      localStorage.setItem("sdt_password_reset_requested_at", String(Date.now()));
       button.disabled = false;
-      openAuthFlow("status", error ? "Reset request failed" : "Reset email sent", error ? error.message : "Check your email and open the password-reset link to continue.");
+      openAuthFlow("status", error ? "Reset request paused" : "Reset email sent", error ? friendlyAuthError(error) : "Check your email and open the password-reset link to continue.");
       flowContinue.onclick = closeAuthFlow;
     });
 
