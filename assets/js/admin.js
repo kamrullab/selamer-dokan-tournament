@@ -61,13 +61,18 @@ const seedData = {
   settings:{tournamentName:"Selamer Dokan Tournament",currentSeason:"Season 4",registrationOpen:"true",facebook:"https://facebook.com/selamerdokantournament",location:"Selamer Dokan, Mirwarishpur, Begumganj, Noakhali, Bangladesh",mapLabel:"Noakhali",mapLatitude:"22.8696",mapLongitude:"91.0995",contactPhone:""}
 };
 
-let state;
-try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(seedData); }
-catch (_) { state = JSON.parse(JSON.stringify(seedData)); }
-["seasons","players","awards"].forEach(key => { if (!Array.isArray(state[key])) state[key] = JSON.parse(JSON.stringify(seedData[key])); });
-const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+let state = {
+  seasons:[], teams:[], players:[], fixtures:[], results:[], awards:[], news:[], gallery:[], sponsors:[], registrations:[],
+  settings:structuredClone(seedData.settings)
+};
+const save = () => {};
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = prefix => prefix + Date.now().toString(36);
+const titleCase = value => String(value || "").replace(/\b\w/g, letter => letter.toUpperCase());
+const slugify = value => String(value || "item").toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "item";
+const seasonId = name => state.seasons.find(item => item.name === name)?.id || null;
+const teamId = (name, season = "") => state.teams.find(item => item.name === name && (!season || item.season === season))?.id || state.teams.find(item => item.name === name)?.id || null;
+let remoteLoading = false;
 
 const schemas = {
   seasons:{title:"season",fields:[["name","Season name","text",true],["startDate","Start date","date",false],["endDate","End date","date",false],["status","Status","select",true,["Upcoming","Active","Completed"]],["registration","Registration","select",true,["Open","Closed"]]]},
@@ -77,9 +82,97 @@ const schemas = {
   results:{title:"result",fields:[["home","Home team","text",true],["away","Away team","text",true],["homeScore","Home score","number",true],["awayScore","Away score","number",true],["season","Season","select",true,["Season 1","Season 2","Season 3","Season 4"]],["date","Match date","date",true]]},
   awards:{title:"award",fields:[["recipient","Recipient","text",true],["award","Award","select",true,["Champion","Runner-up","Man of the match","Player of the tournament","Best goalkeeper","Top scorer"]],["team","Team","text",true],["season","Season","select",true,["Season 1","Season 2","Season 3","Season 4"]],["photo","Profile photo URL","url",false]]},
   news:{title:"news post",fields:[["title","Post title","text",true],["category","Category","text",true],["date","Publish date","date",true],["status","Status","select",true,["Draft","Published"]],["body","Summary","textarea",true]]},
-  gallery:{title:"gallery item",fields:[["title","Photo title","text",true],["season","Album / season","select",true,["Season 1","Season 2","Season 3","Season 4","Community","Awards"]]]},
-  sponsors:{title:"sponsor",fields:[["name","Sponsor name","text",true],["type","Sponsor type","select",true,["Official sponsor","Title sponsor","Community partner"]]]}
+  gallery:{title:"gallery item",fields:[["title","Photo title","text",true],["season","Album / season","select",true,["Season 1","Season 2","Season 3","Season 4","Community","Awards"]],["image","Image URL","url",true],["alt","Image description","text",true]]},
+  sponsors:{title:"sponsor",fields:[["name","Sponsor name","text",true],["type","Sponsor type","select",true,["Official sponsor","Title sponsor","Community partner"]],["logo","Logo URL","url",false],["website","Website URL","url",false]]}
 };
+
+function formatKickoff(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return {date:"",time:""};
+  const parts = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(date);
+  const get = type => parts.find(part => part.type === type)?.value || "";
+  return {date:`${get("year")}-${get("month")}-${get("day")}`,time:`${get("hour")}:${get("minute")}`};
+}
+
+async function loadRemoteData(showNotice = false) {
+  if (!window.sdtSupabase || remoteLoading) return;
+  remoteLoading = true;
+  try {
+    const requests = await Promise.all([
+      window.sdtSupabase.from("seasons").select("*").order("start_date"),
+      window.sdtSupabase.from("teams").select("id,name,captain_name,status,season:seasons(name)").order("name"),
+      window.sdtSupabase.from("players").select("id,name,position,shirt_number,photo_url,is_active,team:teams(name),season:seasons(name)").order("name"),
+      window.sdtSupabase.from("fixtures").select("id,kickoff_at,venue,status,home_score,away_score,home_team:teams!fixtures_home_team_id_fkey(name),away_team:teams!fixtures_away_team_id_fkey(name),season:seasons(name)").order("kickoff_at",{ascending:false}),
+      window.sdtSupabase.from("awards").select("id,recipient_name,team_name,award_type,photo_url,sort_order,season:seasons(name)").order("sort_order"),
+      window.sdtSupabase.from("news").select("*").order("created_at",{ascending:false}),
+      window.sdtSupabase.from("gallery").select("id,title,image_url,alt_text,status,sort_order,season:seasons(name)").order("sort_order"),
+      window.sdtSupabase.from("sponsors").select("*").order("sort_order"),
+      window.sdtSupabase.from("registrations").select("*").order("created_at",{ascending:false}),
+      window.sdtSupabase.from("site_settings").select("*").eq("id",true).maybeSingle()
+    ]);
+    const failed = requests.find(result => result.error);
+    if (failed) throw failed.error;
+    const [seasons,teams,players,fixtureRows,awards,news,gallery,sponsors,registrations,settings] = requests.map(result => result.data);
+    state.seasons = seasons.map(row => ({id:row.id,name:row.name,startDate:row.start_date || "",endDate:row.end_date || "",status:titleCase(row.status),registration:row.registration_open ? "Open" : "Closed"}));
+    state.teams = teams.map(row => ({id:row.id,name:row.name,captain:row.captain_name || "",season:row.season?.name || "",status:titleCase(row.status)}));
+    state.players = players.map(row => ({id:row.id,name:row.name,team:row.team?.name || "",position:titleCase(row.position),season:row.season?.name || "",shirt:row.shirt_number ?? "",photo:row.photo_url || ""}));
+    const mappedFixtures = fixtureRows.map(row => ({...formatKickoff(row.kickoff_at),id:row.id,home:row.home_team?.name || "",away:row.away_team?.name || "",venue:row.venue,season:row.season?.name || "",status:titleCase(row.status),homeScore:row.home_score ?? "",awayScore:row.away_score ?? ""}));
+    state.fixtures = mappedFixtures.filter(row => row.status !== "Completed");
+    state.results = mappedFixtures.filter(row => row.status === "Completed");
+    state.awards = awards.map(row => ({id:row.id,recipient:row.recipient_name,award:row.award_type,team:row.team_name || "",season:row.season?.name || "",photo:row.photo_url || ""}));
+    state.news = news.map(row => ({id:row.id,title:row.title,category:row.category || "",date:(row.published_at || row.created_at).slice(0,10),status:titleCase(row.status),body:row.body_html}));
+    state.gallery = gallery.map(row => ({id:row.id,title:row.title,season:row.season?.name || "Community",image:row.image_url,alt:row.alt_text,status:titleCase(row.status)}));
+    state.sponsors = sponsors.map(row => ({id:row.id,name:row.name,type:titleCase(row.sponsor_type),logo:row.logo_url || "",website:row.website_url || ""}));
+    state.registrations = registrations.map(row => ({id:row.id,team:row.team_name,captain:row.captain_name,phone:row.phone,email:row.email || "",players:String(row.player_count),message:row.message || "",status:row.status === "accepted" ? "Accepted" : titleCase(row.status)}));
+    if (settings) state.settings = {tournamentName:settings.tournament_name,currentSeason:settings.current_season,registrationOpen:String(settings.registration_open),facebook:settings.facebook_url || "",location:settings.public_address || "",mapLabel:settings.map_label,mapLatitude:String(settings.map_latitude),mapLongitude:String(settings.map_longitude),contactPhone:settings.contact_phone || ""};
+    populateSettingsForm();
+    renderAll();
+    if (showNotice) toast("Dashboard synced with Supabase");
+  } catch (error) {
+    console.error(error);
+    toast("Supabase sync failed: " + error.message);
+  } finally {
+    remoteLoading = false;
+  }
+}
+
+function remotePayload(entity, item) {
+  if (entity === "seasons") return {name:item.name,slug:slugify(item.name),start_date:item.startDate || null,end_date:item.endDate || null,status:item.status.toLowerCase(),registration_open:item.registration === "Open"};
+  if (entity === "teams") return {name:item.name,slug:slugify(item.name),captain_name:item.captain,season_id:seasonId(item.season),status:item.status.toLowerCase()};
+  if (entity === "players") return {name:item.name,team_id:teamId(item.team,item.season),season_id:seasonId(item.season),position:item.position.toLowerCase(),shirt_number:item.shirt ? Number(item.shirt) : null,photo_url:item.photo || null,is_active:true};
+  if (entity === "fixtures" || entity === "results") return {season_id:seasonId(item.season),home_team_id:teamId(item.home,item.season),away_team_id:teamId(item.away,item.season),kickoff_at:new Date(`${item.date}T${item.time || "12:00"}:00+06:00`).toISOString(),venue:item.venue || "Selamer Dokan Field",status:entity === "results" ? "completed" : (item.status === "Upcoming" ? "scheduled" : item.status.toLowerCase()),home_score:entity === "results" ? Number(item.homeScore) : null,away_score:entity === "results" ? Number(item.awayScore) : null};
+  if (entity === "awards") return {season_id:seasonId(item.season),recipient_name:item.recipient,team_name:item.team,award_type:item.award,photo_url:item.photo || null};
+  if (entity === "news") return {title:item.title,slug:`${slugify(item.title)}-${String(item.id || Date.now()).slice(0,8)}`,category:item.category,summary:new DOMParser().parseFromString(item.body,"text/html").body.textContent.slice(0,240),body_html:sanitizeRichText(item.body),status:item.status.toLowerCase(),published_at:item.status === "Published" ? `${item.date}T00:00:00+06:00` : null,created_by:window.sdtAdminProfile?.id || null};
+  if (entity === "gallery") return {season_id:seasonId(item.season),title:item.title,image_url:item.image,alt_text:item.alt,status:"published"};
+  if (entity === "sponsors") return {name:item.name,sponsor_type:item.type.toLowerCase(),logo_url:item.logo || null,website_url:item.website || null,is_active:true};
+  return null;
+}
+
+async function persistRemote(entity, item, recordId) {
+  const table = entity === "results" ? "fixtures" : entity;
+  const payload = remotePayload(entity,item);
+  if (!payload) throw new Error("This section is not configured for online saving.");
+  const query = recordId ? window.sdtSupabase.from(table).update(payload).eq("id",recordId) : window.sdtSupabase.from(table).insert(payload);
+  const {error} = await query;
+  if (error) throw error;
+  await loadRemoteData();
+}
+
+async function deleteRemote(entity, id) {
+  const table = entity === "results" ? "fixtures" : entity;
+  const {error} = await window.sdtSupabase.from(table).delete().eq("id",id);
+  if (error) throw error;
+  await loadRemoteData();
+}
+
+function subscribeRealtime() {
+  if (!window.sdtSupabase || window.sdtRealtimeChannel) return;
+  window.sdtRealtimeChannel = window.sdtSupabase.channel("sdt-admin-live").on("postgres_changes",{event:"*",schema:"public"},() => loadRemoteData()).subscribe(status => {
+    const label = document.querySelector("#databaseStatus");
+    if (label && status === "SUBSCRIBED") label.textContent = "Supabase · Live";
+    else if (label && ["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)) label.textContent = "Reconnecting...";
+  });
+}
 
 const sidebar = document.querySelector("#adminSidebar");
 const pageTitle = document.querySelector("#pageTitle");
@@ -222,20 +315,18 @@ document.addEventListener("keydown", event => {
   if (!modal.hidden) closeModal();
   if (!registrationModal.hidden) closeRegistrationModal();
 });
-document.querySelector("#registrationApprove").addEventListener("click", () => updateRegistrationStatus("Approved"));
+document.querySelector("#registrationApprove").addEventListener("click", () => updateRegistrationStatus("Accepted"));
 document.querySelector("#registrationReject").addEventListener("click", () => updateRegistrationStatus("Rejected"));
 
-function updateRegistrationStatus(newStatus) {
+async function updateRegistrationStatus(newStatus) {
   const record = state.registrations.find(item => item.id === selectedRegistrationId);
   if (!record) return;
-  record.status = newStatus;
-  save();
-  closeRegistrationModal();
-  renderAll();
-  toast("Registration " + newStatus.toLowerCase());
+  const {error} = await window.sdtSupabase.from("registrations").update({status:newStatus.toLowerCase(),reviewed_by:window.sdtAdminProfile?.id || null,reviewed_at:new Date().toISOString()}).eq("id",record.id);
+  if (error) return toast(error.message);
+  closeRegistrationModal(); await loadRemoteData(); toast("Registration " + newStatus.toLowerCase());
 }
 
-dataForm.addEventListener("submit", event => {
+dataForm.addEventListener("submit", async event => {
   event.preventDefault();
   const richEditor = modalFields.querySelector(".rich-editor");
   const richInput = modalFields.querySelector(".rich-editor-hidden");
@@ -243,16 +334,20 @@ dataForm.addEventListener("submit", event => {
   const formData = new FormData(dataForm);
   const entity = formData.get("entity");
   const recordId = formData.get("recordId");
-  const item = {id:recordId || uid(entity[0])};
+  const item = {id:recordId || ""};
   schemas[entity].fields.forEach(([name]) => item[name] = String(formData.get(name) || "").trim());
   const validationMessage = validateRecord(entity, item, recordId);
   if (validationMessage) {
     showModalError(validationMessage);
     return;
   }
-  if (recordId) state[entity] = state[entity].map(old => old.id === recordId ? item : old);
-  else state[entity].unshift(item);
-  save(); closeModal(); renderAll(); toast(recordId ? "Item updated" : "New item added");
+  const submitButton = dataForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  try {
+    await persistRemote(entity,item,recordId);
+    closeModal(); toast(recordId ? "Item updated online" : "New item added online");
+  } catch (error) { showModalError(error.message); }
+  finally { submitButton.disabled = false; }
 });
 
 function showModalError(message) {
@@ -342,7 +437,7 @@ function renderCards() {
 function renderOverview() {
   document.querySelector("#metricTeams").textContent = state.teams.length;
   document.querySelector("#metricPlayers").textContent = state.players.length;
-  document.querySelector("#metricFixtures").textContent = state.fixtures.filter(x => x.status === "Upcoming").length;
+  document.querySelector("#metricFixtures").textContent = state.fixtures.filter(x => ["Upcoming","Scheduled"].includes(x.status)).length;
   const pending = state.registrations.filter(x => x.status === "Pending").length;
   document.querySelector("#metricRegistrations").textContent = pending;
   document.querySelector("#registrationBadge").textContent = pending;
@@ -359,10 +454,11 @@ function renderOverview() {
 function bindDynamicActions() {
   document.querySelectorAll("[data-view-registration]").forEach(button => button.onclick = () => openRegistrationDetails(button.dataset.viewRegistration));
   document.querySelectorAll("[data-edit]").forEach(button => button.onclick = () => { const [entity,id] = button.dataset.edit.split(":"); openModal(entity,id); });
-  document.querySelectorAll("[data-delete]").forEach(button => button.onclick = () => {
+  document.querySelectorAll("[data-delete]").forEach(button => button.onclick = async () => {
     const [entity,id] = button.dataset.delete.split(":");
     if (!confirm("Delete this item?")) return;
-    state[entity] = state[entity].filter(item => item.id !== id); save(); renderAll(); toast("Item deleted");
+    try { await deleteRemote(entity,id); toast("Item deleted online"); }
+    catch (error) { toast(error.message); }
   });
   document.querySelectorAll("[data-registration]").forEach(button => button.onclick = () => {
     const [newStatus,id] = button.dataset.registration.split(":");
@@ -377,7 +473,8 @@ document.querySelectorAll(".table-search,.season-filter").forEach(input => input
 document.querySelector("#registrationStatus").addEventListener("change", renderAll);
 
 const settingsForm = document.querySelector("#settingsForm");
-Object.entries(state.settings || {}).forEach(([key,value]) => { if (settingsForm.elements[key]) settingsForm.elements[key].value = value; });
+function populateSettingsForm() { Object.entries(state.settings || {}).forEach(([key,value]) => { if (settingsForm.elements[key]) settingsForm.elements[key].value = value; }); updateMapPreview(); }
+populateSettingsForm();
 function updateMapPreview() {
   const latitude = settingsForm.elements.mapLatitude.value.trim();
   const longitude = settingsForm.elements.mapLongitude.value.trim();
@@ -387,7 +484,7 @@ function updateMapPreview() {
 settingsForm.elements.mapLatitude.addEventListener("input", updateMapPreview);
 settingsForm.elements.mapLongitude.addEventListener("input", updateMapPreview);
 updateMapPreview();
-settingsForm.addEventListener("submit", event => {
+settingsForm.addEventListener("submit", async event => {
   event.preventDefault();
   const values = Object.fromEntries(new FormData(settingsForm));
   const facebookValid = !values.facebook || /^https?:\/\//i.test(values.facebook);
@@ -419,10 +516,11 @@ settingsForm.addEventListener("submit", event => {
     settingsForm.elements.mapLongitude.focus();
     return;
   }
+  const {error} = await window.sdtSupabase.from("site_settings").update({tournament_name:values.tournamentName,current_season:values.currentSeason,registration_open:values.registrationOpen === "true",facebook_url:values.facebook || null,public_address:values.location || null,map_label:values.mapLabel,map_latitude:latitude,map_longitude:longitude,contact_phone:values.contactPhone || null}).eq("id",true);
+  if (error) return toast(error.message);
   state.settings = values;
-  save();
   const message = document.querySelector("#settingsMessage");
-  message.textContent = "Settings saved locally.";
+  message.textContent = "Settings saved online.";
   setTimeout(() => message.textContent = "", 2500);
 });
 
@@ -444,3 +542,5 @@ function toast(message) {
 }
 
 renderAll();
+window.addEventListener("sdt-auth-ready", async () => { await loadRemoteData(true); subscribeRealtime(); }, {once:true});
+if (window.sdtSupabase && window.sdtAdminProfile) { loadRemoteData(true).then(subscribeRealtime); }

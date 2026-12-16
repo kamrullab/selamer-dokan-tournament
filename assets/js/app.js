@@ -6,6 +6,21 @@ if (window.location.hash.includes("access_token=") || window.location.hash.inclu
   window.location.replace(destination + window.location.hash);
 }
 
+const sdtPublicClientPromise = (async () => {
+  try {
+    const [configResponse, supabaseModule] = await Promise.all([
+      fetch("/api/config", {headers:{Accept:"application/json"}}),
+      import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm")
+    ]);
+    if (!configResponse.ok) throw new Error("Website data configuration is unavailable.");
+    const config = await configResponse.json();
+    return supabaseModule.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  } catch (error) {
+    console.error("Supabase public client:",error);
+    return null;
+  }
+})();
+
 const navButton = document.querySelector(".navbtn");
 const navigation = document.querySelector("#nav");
 const header = document.querySelector(".header");
@@ -143,17 +158,44 @@ if (form) form.addEventListener("submit", async event => {
   const players = form.players.value.trim();
   const phoneDigits = phone.replace(/[\s()+-]/g, "");
   const validPhone = /^(?:880)?01[3-9]\d{8}$/.test(phoneDigits);
-  const validPlayers = !players || (/^\d+$/.test(players) && +players >= 1 && +players <= 30);
+  const validPlayers = !players || (/^\d+$/.test(players) && +players >= 5 && +players <= 30);
 
   setError(form.teamName, team.length < 2 ? "Team name must contain at least 2 characters." : "");
   setError(form.captainName, captain.length < 2 ? "Captain name must contain at least 2 characters." : "");
   setError(form.phone, !phone ? "Please enter a phone number." : !validPhone ? "Enter a valid Bangladesh mobile number." : "");
-  setError(form.players, !validPlayers ? "Enter a whole number between 1 and 30." : "");
+  setError(form.players, !validPlayers ? "Enter a whole number between 5 and 30." : "");
 
   const firstInvalid = form.querySelector(".invalid input");
   if (firstInvalid) {
     result.hidden = true;
     firstInvalid.focus();
+    return;
+  }
+
+  const submitButton = form.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  submitButton.textContent = "Submitting registration...";
+  const client = await sdtPublicClientPromise;
+  if (!client) {
+    submitButton.disabled = false;
+    submitButton.textContent = "Prepare registration →";
+    setError(form.teamName,"Online registration is temporarily unavailable. Please try again.");
+    return;
+  }
+  const {data:season} = await client.from("seasons").select("id").eq("slug","season-4").maybeSingle();
+  const {error:registrationError} = await client.from("registrations").insert({
+    season_id:season?.id || null,
+    team_name:team,
+    captain_name:captain,
+    phone:phoneDigits.replace(/^880/,""),
+    player_count:players ? Number(players) : 11,
+    status:"pending"
+  });
+  submitButton.disabled = false;
+  submitButton.textContent = "Prepare registration →";
+  if (registrationError) {
+    const duplicate = registrationError.code === "23505";
+    setError(form.teamName,duplicate ? "This team already has a pending registration." : registrationError.message);
     return;
   }
 
@@ -167,6 +209,7 @@ if (form) form.addEventListener("submit", async event => {
   ].join("\n");
 
   output.value = message;
+  result.querySelector("p").textContent = "Registration submitted successfully and message copied.";
   result.hidden = false;
   try { await navigator.clipboard.writeText(message); } catch (_) {}
   result.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
@@ -176,25 +219,27 @@ if (form) form.querySelectorAll("input").forEach(input => input.addEventListener
 const year = document.querySelector("#year");
 if (year) year.textContent = new Date().getFullYear();
 
-try {
-  const adminPreview = JSON.parse(localStorage.getItem("sdt_admin_preview_v1"));
-  const publicSettings = adminPreview?.settings;
-  if (publicSettings) {
-    const latitude = Number(publicSettings.mapLatitude);
-    const longitude = Number(publicSettings.mapLongitude);
+async function applyPublicSettings() {
+  const client = await sdtPublicClientPromise;
+  if (!client) return;
+  const {data:settings} = await client.from("site_settings").select("*").eq("id",true).maybeSingle();
+  if (settings) {
+    const latitude = Number(settings.map_latitude);
+    const longitude = Number(settings.map_longitude);
     if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
       const mapUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(latitude + "," + longitude);
       document.querySelectorAll(".map-link").forEach(link => link.href = mapUrl);
-      document.querySelectorAll("[data-map-title]").forEach(element => element.textContent = publicSettings.mapLabel || "Location");
+      document.querySelectorAll("[data-map-title]").forEach(element => element.textContent = settings.map_label || "Location");
       const latitudeText = Math.abs(latitude) + "° " + (latitude >= 0 ? "N" : "S");
       const longitudeText = Math.abs(longitude) + "° " + (longitude >= 0 ? "E" : "W");
       document.querySelectorAll("[data-map-coordinates]").forEach(element => element.textContent = latitudeText + " · " + longitudeText);
     }
-    if (publicSettings.location) {
-      document.querySelectorAll("[data-public-address]").forEach(element => element.textContent = publicSettings.location);
+    if (settings.public_address) {
+      document.querySelectorAll("[data-public-address]").forEach(element => element.textContent = settings.public_address);
     }
   }
-} catch (_) {}
+}
+applyPublicSettings();
 
 const footerBottom = document.querySelector(".footer-bottom");
 if (footerBottom && !footerBottom.querySelector(".developer-credit")) {

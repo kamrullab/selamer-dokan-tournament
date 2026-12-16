@@ -6,7 +6,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261217-2"><link rel="stylesheet" href="assets/css/admin-fixes.css?v=20261217-2"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="assets/js/admin-auth.js?v=20261217-2" defer></script><script src="assets/js/admin.js?v=20261217-2" defer></script>
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261217-3"><link rel="stylesheet" href="assets/css/admin-fixes.css?v=20261217-3"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="assets/js/admin-auth.js?v=20261217-3" defer></script><script src="assets/js/admin.js?v=20261217-3" defer></script>
 </head>
 <body class="auth-pending">
 <section class="admin-auth" id="adminAuth" aria-live="polite">
@@ -23,7 +23,7 @@
 </section>
 <div class="admin-shell">
   <aside class="admin-sidebar" id="adminSidebar">
-    <div class="admin-brand"><span>⚽</span><div><b>SDT</b><small>Admin panel</small></div></div>
+    <a class="admin-brand admin-home-link" href="index.html" title="Open website home"><span>⚽</span><div><b>SDT</b><small>Website home ↗</small></div></a>
     <nav aria-label="Admin navigation">
       <p>Workspace</p>
       <button class="side-link active" data-view="overview"><span>▦</span>Overview</button>
@@ -42,11 +42,11 @@
       <button class="side-link superadmin-only" data-view="users" hidden><span>♜</span>Administrators</button>
       <button class="side-link" data-view="settings"><span>⚙</span>Settings</button>
     </nav>
-    <div class="sidebar-bottom"><a href="index.html" target="_blank">View website ↗</a><div class="admin-user"><span>AD</span><div><b>Administrator</b><small>Local preview</small></div></div></div>
+    <div class="sidebar-bottom"><a href="index.html" target="_blank">Website home ↗</a><div class="admin-user"><span>AD</span><div><b>Administrator</b><small>Secure session</small></div></div></div>
   </aside>
 
   <main class="admin-main">
-    <header class="admin-topbar"><button class="menu-toggle" id="menuToggle" aria-label="Toggle sidebar">☰</button><div><p>Selamer Dokan Tournament</p><strong id="pageTitle">Overview</strong></div><div class="top-actions"><span class="status-dot">Local mode</span><button class="icon-button" id="themeButton" aria-label="Toggle dark mode">◐</button></div></header>
+    <header class="admin-topbar"><button class="menu-toggle" id="menuToggle" aria-label="Toggle sidebar">☰</button><div><p>Selamer Dokan Tournament</p><strong id="pageTitle">Overview</strong></div><div class="top-actions"><span class="status-dot" id="databaseStatus">Connecting...</span><button class="icon-button" id="themeButton" aria-label="Toggle dark mode">◐</button></div></header>
 
     <div class="admin-content">
       <section class="admin-view active" id="view-overview" data-title="Overview">
@@ -112,7 +112,7 @@
 
       <section class="admin-view" id="view-registrations" data-title="Registrations">
         <div class="view-head"><div><p class="eyebrow">Season 4 entries</p><h1>Registrations</h1><p>Review team applications submitted through the website.</p></div><button class="secondary-button" id="exportButton">Export CSV</button></div>
-        <div class="panel table-panel"><div class="table-tools"><label>⌕ <input class="table-search" data-search="registrations" placeholder="Search registrations..."></label><select class="season-filter" id="registrationStatus"><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select></div><div class="table-wrap"><table><thead><tr><th>Team</th><th>Captain</th><th>Phone</th><th>Players</th><th>Status</th><th></th></tr></thead><tbody id="table-registrations"></tbody></table></div></div>
+        <div class="panel table-panel"><div class="table-tools"><label>⌕ <input class="table-search" data-search="registrations" placeholder="Search registrations..."></label><select class="season-filter" id="registrationStatus"><option value="">All statuses</option><option>Pending</option><option>Accepted</option><option>Rejected</option></select></div><div class="table-wrap"><table><thead><tr><th>Team</th><th>Captain</th><th>Phone</th><th>Players</th><th>Status</th><th></th></tr></thead><tbody id="table-registrations"></tbody></table></div></div>
       </section>
 
       <section class="admin-view" id="view-settings" data-title="Settings">

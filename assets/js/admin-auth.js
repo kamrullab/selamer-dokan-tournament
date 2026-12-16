@@ -84,6 +84,7 @@
       document.querySelectorAll(".superadmin-only").forEach(element => { element.hidden = false; });
       loadUsers();
     }
+    window.dispatchEvent(new CustomEvent("sdt-auth-ready", {detail:{profile}}));
   }
 
   async function loadUsers() {

@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>if(location.hash.includes("access_token=")||location.hash.includes("refresh_token=")){location.replace((location.hash.includes("type=recovery")?"/admin?reset=1":"/admin?invited=1")+location.hash)}</script>
-  <link rel="stylesheet" href="assets/css/style.css"><script src="assets/js/app.js?v=20261217-1" defer></script>
+  <link rel="stylesheet" href="assets/css/style.css"><script src="assets/js/app.js?v=20261217-3" defer></script>
 </head>
 <body class="home-page">
 <a class="skip" href="#main">Skip to content</a>
@@ -75,7 +75,7 @@
 <section class="section register" id="register"><div class="wrap register-grid"><div class="reveal"><p class="kicker">Season 4 entry</p><h2 class="display">Ready to make history?</h2><p>Enter your details. We will prepare a message you can send to our Facebook page.</p></div><form id="registrationForm" class="form reveal" novalidate>
   <div class="field"><label for="teamName">Team name</label><input id="teamName" name="teamName" autocomplete="organization" minlength="2" maxlength="60" required><small></small></div>
   <div class="form-row"><div class="field"><label for="captainName">Captain name</label><input id="captainName" name="captainName" autocomplete="name" minlength="2" maxlength="60" required><small></small></div><div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="18" placeholder="01XXXXXXXXX" required><small></small></div></div>
-  <div class="field"><label for="players">Number of players <em>optional</em></label><input id="players" name="players" type="number" min="1" max="30"><small></small></div>
+  <div class="field"><label for="players">Number of players <em>optional, defaults to 11</em></label><input id="players" name="players" type="number" min="5" max="30"><small></small></div>
   <button class="button pink-btn" type="submit">Prepare registration →</button>
   <div class="result" id="formResult" hidden><p>Message ready and copied.</p><textarea id="messageOutput" readonly aria-label="Registration message"></textarea><a class="button dark-btn" id="messengerLink" href="https://m.me/selamerdokantournament" target="_blank" rel="noopener">Open Messenger ↗</a></div>
 </form></div></section>
