@@ -58,7 +58,7 @@ const seedData = {
     {id:"q2",team:"Mirwarishpur XI",captain:"Arif Hossain",phone:"01700000002",players:"11",status:"Pending"},
     {id:"q3",team:"Young Warriors",captain:"Tanvir Ahmed",phone:"01700000003",players:"14",status:"Pending"}
   ],
-  settings:{tournamentName:"Selamer Dokan Tournament",currentSeason:"Season 4",registrationOpen:"true",facebook:"https://facebook.com/selamerdokantournament",location:"Selamer Dokan, Mirwarishpur, Begumganj, Noakhali, Bangladesh",mapLabel:"Noakhali",mapLatitude:"22.8696",mapLongitude:"91.0995",contactPhone:""}
+  settings:{tournamentName:"Selamer Dokan Tournament",currentSeason:"Season 4",registrationOpen:"true",facebook:"https://facebook.com/selamerdokantournament",location:"Selamer Dokan, Mirwarishpur, Begumganj, Noakhali, Bangladesh",mapLabel:"Noakhali",mapUrl:"",mapLatitude:"22.8696",mapLongitude:"91.0995",contactPhone:""}
 };
 
 let state = {
@@ -126,7 +126,7 @@ async function loadRemoteData() {
     state.sponsors = sponsors.map(row => ({id:row.id,name:row.name,type:titleCase(row.sponsor_type),logo:row.logo_url || "",website:row.website_url || ""}));
     state.registrations = registrations.map(row => ({id:row.id,team:row.team_name,captain:row.captain_name,phone:row.phone,email:row.email || "",players:String(row.player_count),message:row.message || "",status:row.status === "accepted" ? "Accepted" : titleCase(row.status)}));
     state.healthChecks = healthChecks || [];
-    if (settings) state.settings = {tournamentName:settings.tournament_name,currentSeason:settings.current_season,registrationOpen:String(settings.registration_open),facebook:settings.facebook_url || "",location:settings.public_address || "",mapLabel:settings.map_label,mapLatitude:String(settings.map_latitude),mapLongitude:String(settings.map_longitude),contactPhone:settings.contact_phone || ""};
+    if (settings) state.settings = {tournamentName:settings.tournament_name,currentSeason:settings.current_season,registrationOpen:String(settings.registration_open),facebook:settings.facebook_url || "",location:settings.public_address || "",mapLabel:settings.map_label,mapUrl:settings.map_url || "",mapLatitude:String(settings.map_latitude),mapLongitude:String(settings.map_longitude),contactPhone:settings.contact_phone || ""};
     populateSettingsForm();
     renderAll();
   } catch (error) {
@@ -484,32 +484,57 @@ document.querySelectorAll(".table-search,.season-filter").forEach(input => input
 document.querySelector("#registrationStatus").addEventListener("change", renderAll);
 
 const settingsForm = document.querySelector("#settingsForm");
-function populateSettingsForm() { Object.entries(state.settings || {}).forEach(([key,value]) => { if (settingsForm.elements[key]) settingsForm.elements[key].value = value; }); updateMapPreview(); }
+const tournamentSettingsForm = document.querySelector("#tournamentSettingsForm");
+function populateSettingsForm() {
+  Object.entries(state.settings || {}).forEach(([key,value]) => {
+    if (settingsForm.elements[key]) settingsForm.elements[key].value = value;
+    if (tournamentSettingsForm.elements[key]) tournamentSettingsForm.elements[key].value = value;
+  });
+  updateMapPreview();
+}
 populateSettingsForm();
 function updateMapPreview() {
   const latitude = settingsForm.elements.mapLatitude.value.trim();
   const longitude = settingsForm.elements.mapLongitude.value.trim();
+  const customUrl = settingsForm.elements.mapUrl.value.trim();
   const preview = document.querySelector("#settingsMapPreview");
-  preview.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(latitude + "," + longitude)}`;
+  preview.href = /^https?:\/\//i.test(customUrl) ? customUrl : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(latitude + "," + longitude)}`;
 }
 settingsForm.elements.mapLatitude.addEventListener("input", updateMapPreview);
 settingsForm.elements.mapLongitude.addEventListener("input", updateMapPreview);
+settingsForm.elements.mapUrl.addEventListener("input", updateMapPreview);
 updateMapPreview();
+tournamentSettingsForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const values = Object.fromEntries(new FormData(tournamentSettingsForm));
+  if (!String(values.tournamentName).trim()) {
+    toast("Tournament name is required");
+    tournamentSettingsForm.elements.tournamentName.focus();
+    return;
+  }
+  const {error} = await window.sdtSupabase.from("site_settings").update({tournament_name:values.tournamentName.trim(),current_season:values.currentSeason,registration_open:values.registrationOpen === "true"}).eq("id",true);
+  if (error) return toast(error.message);
+  Object.assign(state.settings,values);
+  const message = document.querySelector("#tournamentSettingsMessage");
+  message.textContent = "Tournament details saved online.";
+  setTimeout(() => message.textContent = "", 2500);
+});
 settingsForm.addEventListener("submit", async event => {
   event.preventDefault();
   const values = Object.fromEntries(new FormData(settingsForm));
   const facebookValid = !values.facebook || /^https?:\/\//i.test(values.facebook);
+  const mapUrlValid = !values.mapUrl || /^https?:\/\/(?:www\.)?(?:google\.[^/]+\/maps|maps\.google\.[^/]+|maps\.app\.goo\.gl)\//i.test(values.mapUrl);
   const phoneValid = !values.contactPhone || /^[+\d][\d\s()-]{6,17}$/.test(values.contactPhone);
   const latitude = Number(values.mapLatitude);
   const longitude = Number(values.mapLongitude);
-  if (!String(values.tournamentName).trim()) {
-    toast("Tournament name is required");
-    settingsForm.elements.tournamentName.focus();
-    return;
-  }
   if (!facebookValid) {
     toast("Enter a complete Facebook URL");
     settingsForm.elements.facebook.focus();
+    return;
+  }
+  if (!mapUrlValid) {
+    toast("Enter a valid Google Maps URL");
+    settingsForm.elements.mapUrl.focus();
     return;
   }
   if (!phoneValid) {
@@ -527,9 +552,9 @@ settingsForm.addEventListener("submit", async event => {
     settingsForm.elements.mapLongitude.focus();
     return;
   }
-  const {error} = await window.sdtSupabase.from("site_settings").update({tournament_name:values.tournamentName,current_season:values.currentSeason,registration_open:values.registrationOpen === "true",facebook_url:values.facebook || null,public_address:values.location || null,map_label:values.mapLabel,map_latitude:latitude,map_longitude:longitude,contact_phone:values.contactPhone || null}).eq("id",true);
+  const {error} = await window.sdtSupabase.from("site_settings").update({facebook_url:values.facebook || null,public_address:values.location || null,map_label:values.mapLabel,map_url:values.mapUrl || null,map_latitude:latitude,map_longitude:longitude,contact_phone:values.contactPhone || null}).eq("id",true);
   if (error) return toast(error.message);
-  state.settings = values;
+  Object.assign(state.settings,values);
   const message = document.querySelector("#settingsMessage");
   message.textContent = "Settings saved online.";
   setTimeout(() => message.textContent = "", 2500);

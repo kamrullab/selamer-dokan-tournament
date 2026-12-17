@@ -233,7 +233,7 @@ async function applyPublicSettings() {
     const latitude = Number(settings.map_latitude);
     const longitude = Number(settings.map_longitude);
     if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
-      const mapUrl = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(latitude + "," + longitude);
+      const mapUrl = /^https?:\/\//i.test(settings.map_url || "") ? settings.map_url : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(latitude + "," + longitude);
       document.querySelectorAll(".map-link").forEach(link => link.href = mapUrl);
       document.querySelectorAll("[data-map-title]").forEach(element => element.textContent = settings.map_label || "Location");
       const latitudeText = Math.abs(latitude) + "° " + (latitude >= 0 ? "N" : "S");
