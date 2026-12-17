@@ -155,14 +155,17 @@ if (form) form.addEventListener("submit", async event => {
   const team = form.teamName.value.trim();
   const captain = form.captainName.value.trim();
   const phone = form.phone.value.trim();
+  const email = form.email.value.trim().toLowerCase();
   const players = form.players.value.trim();
   const phoneDigits = phone.replace(/[\s()+-]/g, "");
   const validPhone = /^(?:880)?01[3-9]\d{8}$/.test(phoneDigits);
   const validPlayers = !players || (/^\d+$/.test(players) && +players >= 5 && +players <= 30);
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   setError(form.teamName, team.length < 2 ? "Team name must contain at least 2 characters." : "");
   setError(form.captainName, captain.length < 2 ? "Captain name must contain at least 2 characters." : "");
   setError(form.phone, !phone ? "Please enter a phone number." : !validPhone ? "Enter a valid Bangladesh mobile number." : "");
+  setError(form.email, !email ? "Please enter an email address." : !validEmail ? "Enter a valid email address." : "");
   setError(form.players, !validPlayers ? "Enter a whole number between 5 and 30." : "");
 
   const firstInvalid = form.querySelector(".invalid input");
@@ -188,6 +191,7 @@ if (form) form.addEventListener("submit", async event => {
     team_name:team,
     captain_name:captain,
     phone:phoneDigits.replace(/^880/,""),
+    email,
     player_count:players ? Number(players) : 11,
     status:"pending"
   });
@@ -205,6 +209,7 @@ if (form) form.addEventListener("submit", async event => {
     "Team: " + team,
     "Captain: " + captain,
     "Phone: " + phone,
+    "Email: " + email,
     ...(players ? ["Players: " + players] : [])
   ].join("\n");
 
@@ -240,6 +245,35 @@ async function applyPublicSettings() {
   }
 }
 applyPublicSettings();
+
+const publicEsc = value => String(value ?? "").replace(/[&<>"']/g,character => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[character]);
+const groupRows = (rows,keyFor) => rows.reduce((groups,row) => { const key=keyFor(row); (groups[key] ||= []).push(row); return groups; },{});
+async function loadHomeLiveContent() {
+  const client = await sdtPublicClientPromise;
+  if (!client || !document.body.classList.contains("home-page")) return;
+  const [teamResult,sponsorResult,awardResult] = await Promise.all([
+    client.from("teams").select("name,season:seasons(name)").eq("status","active").order("name"),
+    client.from("sponsors").select("name,website_url").eq("is_active",true).order("sort_order"),
+    client.from("awards").select("recipient_name,award_type,photo_url,sort_order,season:seasons(name)").order("sort_order")
+  ]);
+  const teamGrid = document.querySelector('[data-content="teams"]');
+  if (teamGrid && !teamResult.error && teamResult.data.length) {
+    const groups = groupRows(teamResult.data,row => row.season?.name || "Other teams");
+    teamGrid.innerHTML = Object.entries(groups).map(([season,rows],index) => `<article class="reveal visible"><b class="display">${String(index+1).padStart(2,"0")}</b><h3>${publicEsc(season)}</h3>${rows.map(row => `<p>${publicEsc(row.name)}</p>`).join("")}</article>`).join("");
+  }
+  const sponsorGrid = document.querySelector('[data-content="sponsors"]');
+  if (sponsorGrid && !sponsorResult.error && sponsorResult.data.length) sponsorGrid.innerHTML = sponsorResult.data.map(row => row.website_url ? `<a href="${publicEsc(row.website_url)}" target="_blank" rel="noopener">${publicEsc(row.name)} ↗</a>` : `<span>${publicEsc(row.name)}</span>`).join("");
+  const awardGrid = document.querySelector('[data-content="awards"]');
+  if (awardGrid && !awardResult.error && awardResult.data.length) {
+    const groups = groupRows(awardResult.data,row => row.season?.name || "Awards");
+    awardGrid.innerHTML = Object.entries(groups).map(([season,rows]) => `<article class="award reveal visible"><h3 class="display">${publicEsc(season)}</h3><ul>${rows.map(row => { const avatar=row.photo_url || generatedAvatarSource(row.recipient_name); return `<li><div class="player-avatar generated-avatar"><img src="${publicEsc(avatar)}" alt="Profile avatar for ${publicEsc(row.recipient_name)}" loading="lazy"></div><span><small>${publicEsc(row.award_type)}</small>${publicEsc(row.recipient_name)}</span></li>`; }).join("")}</ul></article>`).join("");
+  }
+}
+loadHomeLiveContent();
+sdtPublicClientPromise.then(client => {
+  if (!client || !document.body.classList.contains("home-page")) return;
+  client.channel("sdt-public-live").on("postgres_changes",{event:"*",schema:"public"},() => { applyPublicSettings(); loadHomeLiveContent(); }).subscribe();
+});
 
 const footerBottom = document.querySelector(".footer-bottom");
 if (footerBottom && !footerBottom.querySelector(".developer-credit")) {

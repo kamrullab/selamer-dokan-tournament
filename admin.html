@@ -6,10 +6,10 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261217-3"><link rel="stylesheet" href="assets/css/admin-fixes.css?v=20261217-3"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="assets/js/admin-auth.js?v=20261217-3" defer></script><script src="assets/js/admin.js?v=20261217-3" defer></script>
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261217-4"><link rel="stylesheet" href="assets/css/admin-fixes.css?v=20261217-4"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="assets/js/admin-auth.js?v=20261217-4" defer></script><script src="assets/js/admin.js?v=20261217-4" defer></script>
 </head>
 <body class="auth-pending">
-<section class="admin-auth" id="adminAuth" aria-live="polite">
+<section class="admin-auth" id="adminAuth" aria-live="polite" hidden>
   <form class="admin-auth-card" id="adminLoginForm">
     <a class="auth-brand" href="index.html"><span>⚽</span><b>SDT</b></a>
     <p class="eyebrow">Protected workspace</p><h1>Admin sign in</h1>
@@ -46,7 +46,7 @@
   </aside>
 
   <main class="admin-main">
-    <header class="admin-topbar"><button class="menu-toggle" id="menuToggle" aria-label="Toggle sidebar">☰</button><div><p>Selamer Dokan Tournament</p><strong id="pageTitle">Overview</strong></div><div class="top-actions"><span class="status-dot" id="databaseStatus">Connecting...</span><button class="icon-button" id="themeButton" aria-label="Toggle dark mode">◐</button></div></header>
+    <header class="admin-topbar"><button class="menu-toggle" id="menuToggle" aria-label="Toggle sidebar">☰</button><div><p>Selamer Dokan Tournament</p><strong id="pageTitle">Overview</strong></div><div class="top-actions"><span class="status-dot" id="databaseStatus">Connecting...</span><button class="icon-button" id="themeButton" aria-label="Toggle dark mode">◐</button><button class="admin-signout" id="adminSignOut" type="button" hidden>Sign out</button></div></header>
 
     <div class="admin-content">
       <section class="admin-view active" id="view-overview" data-title="Overview">
@@ -63,6 +63,7 @@
           <article class="panel"><div class="panel-head"><div><small>Quick actions</small><h2>Update website</h2></div></div><div class="quick-actions"><button data-quick-add="teams"><span>♟</span><b>Add team</b><small>Create a new team</small></button><button data-quick-add="fixtures"><span>◫</span><b>Add fixture</b><small>Schedule a match</small></button><button data-quick-add="news"><span>≡</span><b>Post news</b><small>Publish an update</small></button><button data-go="registrations"><span>✉</span><b>Registrations</b><small>Review new entries</small></button></div></article>
         </div>
         <article class="panel"><div class="panel-head"><div><small>Coming up</small><h2>Next fixtures</h2></div><button class="text-button" data-go="fixtures">Manage fixtures →</button></div><div class="dashboard-fixtures" id="dashboardFixtures"></div></article>
+        <article class="panel health-panel"><div class="panel-head"><div><small>Automated monitoring</small><h2>Daily health history</h2></div><span class="status-dot">Live</span></div><div class="health-history" id="healthHistory"><p>Loading health checks...</p></div></article>
       </section>
 
       <section class="admin-view" id="view-seasons" data-title="Seasons">
@@ -132,7 +133,6 @@
 <div class="modal-backdrop" id="dataModal" hidden><div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><div><small id="modalEyebrow">Add content</small><h2 id="modalTitle">Add item</h2></div><button id="modalClose" aria-label="Close">×</button></div><form id="dataForm"><input type="hidden" name="entity"><input type="hidden" name="recordId"><div class="modal-fields" id="modalFields"></div><div class="modal-actions"><button class="secondary-button" type="button" id="modalCancel">Cancel</button><button class="primary-button" type="submit">Save</button></div></form></div></div>
 <div class="modal-backdrop" id="registrationModal" hidden><div class="admin-modal registration-modal" role="dialog" aria-modal="true" aria-labelledby="registrationModalTitle"><div class="modal-head"><div><small>Team application</small><h2 id="registrationModalTitle">Registration details</h2></div><button id="registrationModalClose" aria-label="Close">×</button></div><div class="registration-details" id="registrationDetails"></div><div class="modal-actions" id="registrationModalActions"><button class="secondary-button" type="button" id="registrationReject">Reject</button><button class="primary-button" type="button" id="registrationApprove">Accept registration</button></div></div></div>
 <div class="toast" id="adminToast" role="status"></div>
-<button class="admin-signout" id="adminSignOut" type="button" hidden>Sign out</button>
 <div class="auth-flow-backdrop" id="authFlowModal" hidden>
   <section class="auth-flow-card" role="dialog" aria-modal="true" aria-labelledby="authFlowTitle">
     <button class="auth-flow-close" id="authFlowClose" type="button" aria-label="Close">×</button>

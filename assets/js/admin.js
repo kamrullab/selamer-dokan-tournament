@@ -62,7 +62,7 @@ const seedData = {
 };
 
 let state = {
-  seasons:[], teams:[], players:[], fixtures:[], results:[], awards:[], news:[], gallery:[], sponsors:[], registrations:[],
+  seasons:[], teams:[], players:[], fixtures:[], results:[], awards:[], news:[], gallery:[], sponsors:[], registrations:[], healthChecks:[],
   settings:structuredClone(seedData.settings)
 };
 const save = () => {};
@@ -108,11 +108,12 @@ async function loadRemoteData(showNotice = false) {
       window.sdtSupabase.from("gallery").select("id,title,image_url,alt_text,status,sort_order,season:seasons(name)").order("sort_order"),
       window.sdtSupabase.from("sponsors").select("*").order("sort_order"),
       window.sdtSupabase.from("registrations").select("*").order("created_at",{ascending:false}),
-      window.sdtSupabase.from("site_settings").select("*").eq("id",true).maybeSingle()
+      window.sdtSupabase.from("site_settings").select("*").eq("id",true).maybeSingle(),
+      window.sdtSupabase.from("health_checks").select("*").order("checked_at",{ascending:false}).limit(10)
     ]);
     const failed = requests.find(result => result.error);
     if (failed) throw failed.error;
-    const [seasons,teams,players,fixtureRows,awards,news,gallery,sponsors,registrations,settings] = requests.map(result => result.data);
+    const [seasons,teams,players,fixtureRows,awards,news,gallery,sponsors,registrations,settings,healthChecks] = requests.map(result => result.data);
     state.seasons = seasons.map(row => ({id:row.id,name:row.name,startDate:row.start_date || "",endDate:row.end_date || "",status:titleCase(row.status),registration:row.registration_open ? "Open" : "Closed"}));
     state.teams = teams.map(row => ({id:row.id,name:row.name,captain:row.captain_name || "",season:row.season?.name || "",status:titleCase(row.status)}));
     state.players = players.map(row => ({id:row.id,name:row.name,team:row.team?.name || "",position:titleCase(row.position),season:row.season?.name || "",shirt:row.shirt_number ?? "",photo:row.photo_url || ""}));
@@ -124,6 +125,7 @@ async function loadRemoteData(showNotice = false) {
     state.gallery = gallery.map(row => ({id:row.id,title:row.title,season:row.season?.name || "Community",image:row.image_url,alt:row.alt_text,status:titleCase(row.status)}));
     state.sponsors = sponsors.map(row => ({id:row.id,name:row.name,type:titleCase(row.sponsor_type),logo:row.logo_url || "",website:row.website_url || ""}));
     state.registrations = registrations.map(row => ({id:row.id,team:row.team_name,captain:row.captain_name,phone:row.phone,email:row.email || "",players:String(row.player_count),message:row.message || "",status:row.status === "accepted" ? "Accepted" : titleCase(row.status)}));
+    state.healthChecks = healthChecks || [];
     if (settings) state.settings = {tournamentName:settings.tournament_name,currentSeason:settings.current_season,registrationOpen:String(settings.registration_open),facebook:settings.facebook_url || "",location:settings.public_address || "",mapLabel:settings.map_label,mapLatitude:String(settings.map_latitude),mapLongitude:String(settings.map_longitude),contactPhone:settings.contact_phone || ""};
     populateSettingsForm();
     renderAll();
@@ -169,7 +171,7 @@ function subscribeRealtime() {
   if (!window.sdtSupabase || window.sdtRealtimeChannel) return;
   window.sdtRealtimeChannel = window.sdtSupabase.channel("sdt-admin-live").on("postgres_changes",{event:"*",schema:"public"},() => loadRemoteData()).subscribe(status => {
     const label = document.querySelector("#databaseStatus");
-    if (label && status === "SUBSCRIBED") label.textContent = "Supabase · Live";
+    if (label && status === "SUBSCRIBED") label.textContent = "Live";
     else if (label && ["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status)) label.textContent = "Reconnecting...";
   });
 }
@@ -291,7 +293,7 @@ function openRegistrationDetails(id) {
   const record = state.registrations.find(item => item.id === id);
   if (!record) return;
   selectedRegistrationId = id;
-  document.querySelector("#registrationDetails").innerHTML = `<div class="registration-summary"><span>${esc(initials(record.team))}</span><div><h3>${esc(record.team)}</h3><p>Season 4 team registration</p></div></div><div class="detail-grid"><div><small>Captain name</small><strong>${esc(record.captain)}</strong></div><div><small>Phone number</small><strong><a href="tel:${esc(record.phone)}">${esc(record.phone)}</a></strong></div><div><small>Number of players</small><strong>${esc(record.players || "Not provided")}</strong></div><div><small>Current status</small><strong>${status(record.status)}</strong></div></div>`;
+  document.querySelector("#registrationDetails").innerHTML = `<div class="registration-summary"><span>${esc(initials(record.team))}</span><div><h3>${esc(record.team)}</h3><p>Season 4 team registration</p></div></div><div class="detail-grid"><div><small>Captain name</small><strong>${esc(record.captain)}</strong></div><div><small>Phone number</small><strong><a href="tel:${esc(record.phone)}">${esc(record.phone)}</a></strong></div><div><small>Email address</small><strong><a href="mailto:${esc(record.email)}">${esc(record.email || "Not provided")}</a></strong></div><div><small>Number of players</small><strong>${esc(record.players || "Not provided")}</strong></div><div><small>Current status</small><strong>${status(record.status)}</strong></div></div>`;
   const pending = record.status === "Pending";
   document.querySelector("#registrationApprove").hidden = !pending;
   document.querySelector("#registrationReject").hidden = !pending;
@@ -323,6 +325,14 @@ async function updateRegistrationStatus(newStatus) {
   if (!record) return;
   const {error} = await window.sdtSupabase.from("registrations").update({status:newStatus.toLowerCase(),reviewed_by:window.sdtAdminProfile?.id || null,reviewed_at:new Date().toISOString()}).eq("id",record.id);
   if (error) return toast(error.message);
+  if (newStatus === "Accepted" && record.email) {
+    const {data:{session}} = await window.sdtSupabase.auth.getSession();
+    const mailResponse = await fetch("/api/registration-email",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${session?.access_token || ""}`},body:JSON.stringify({email:record.email,team:record.team,captain:record.captain,status:"accepted"})});
+    if (!mailResponse.ok) {
+      const mailError = await mailResponse.json().catch(() => ({}));
+      toast("Accepted, but email failed: " + (mailError.error || "Email service unavailable"));
+    }
+  }
   closeRegistrationModal(); await loadRemoteData(); toast("Registration " + newStatus.toLowerCase());
 }
 
@@ -449,6 +459,8 @@ function renderOverview() {
   ].slice(0,4);
   document.querySelector("#activityList").innerHTML = activities.map(x => `<div class="activity-item"><span>${x.icon}</span><div><b>${esc(x.title)}</b><small>${esc(x.meta)}</small></div></div>`).join("");
   document.querySelector("#dashboardFixtures").innerHTML = state.fixtures.slice(0,3).map(x => `<div class="mini-fixture"><b>${esc(x.home)}</b><span>VS</span><b>${esc(x.away)}</b><small>${esc(x.date)} · ${esc(x.time)} · ${esc(x.venue)}</small></div>`).join("") || "<p>No upcoming fixtures.</p>";
+  const healthHistory = document.querySelector("#healthHistory");
+  if (healthHistory) healthHistory.innerHTML = state.healthChecks.map(check => `<div class="health-item"><i></i><div><b>${esc(titleCase(check.status))}</b><small>${esc(check.message)}</small></div><time>${new Date(check.checked_at).toLocaleString()}</time></div>`).join("") || "<p>No health checks recorded yet.</p>";
 }
 
 function bindDynamicActions() {
