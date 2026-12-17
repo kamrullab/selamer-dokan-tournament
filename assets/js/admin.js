@@ -184,7 +184,9 @@ const registrationModal = document.querySelector("#registrationModal");
 let selectedRegistrationId = "";
 let activeView = "overview";
 
-function showView(view) {
+const adminViews = new Set([...document.querySelectorAll(".admin-view")].map(section => section.id.replace("view-","")));
+function showView(view, updateUrl = true) {
+  if (!adminViews.has(view)) view = "overview";
   activeView = view;
   document.querySelectorAll(".admin-view").forEach(el => el.classList.toggle("active", el.id === "view-" + view));
   document.querySelectorAll(".side-link").forEach(el => el.classList.toggle("active", el.dataset.view === view));
@@ -193,10 +195,17 @@ function showView(view) {
   sidebar.classList.remove("open");
   renderAll();
   window.scrollTo({top:0,behavior:"smooth"});
+  if (updateUrl) history.pushState({adminView:view},"",view === "overview" ? "/admin" : `/admin/${view}`);
 }
 
 document.querySelectorAll("[data-view]").forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
 document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => showView(button.dataset.go)));
+const initialAdminView = location.pathname.replace(/^\/admin\/?/,"").split("/")[0] || "overview";
+showView(initialAdminView,false);
+window.addEventListener("popstate", () => {
+  const view = location.pathname.replace(/^\/admin\/?/,"").split("/")[0] || "overview";
+  showView(view,false);
+});
 document.querySelector("#menuToggle").addEventListener("click", () => {
   const open = sidebar.classList.toggle("open");
   document.body.style.overflow = open && window.innerWidth <= 800 ? "hidden" : "";
