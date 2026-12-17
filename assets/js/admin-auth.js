@@ -233,7 +233,7 @@
 
     signOutButton.addEventListener("click", async () => {
       await client.auth.signOut();
-      window.location.reload();
+      window.location.replace("/");
     });
     refreshUsersButton?.addEventListener("click", loadUsers);
     inviteForm?.addEventListener("submit", async event => {
