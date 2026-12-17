@@ -14,6 +14,8 @@
   const inviteEmail = document.querySelector("#adminInviteEmail");
   const inviteRole = document.querySelector("#adminInviteRole");
   const inviteMessage = document.querySelector("#adminInviteMessage");
+  const sendTestEmails = document.querySelector("#sendTestEmails");
+  const testEmailMessage = document.querySelector("#testEmailMessage");
   const flowModal = document.querySelector("#authFlowModal");
   const flowTitle = document.querySelector("#authFlowTitle");
   const flowText = document.querySelector("#authFlowText");
@@ -268,6 +270,17 @@
       }
       submitButton.disabled = false;
       await loadUsers();
+    });
+
+    sendTestEmails?.addEventListener("click", async () => {
+      sendTestEmails.disabled = true;
+      testEmailMessage.textContent = "Sending seven previews...";
+      const {data:{session}} = await client.auth.getSession();
+      const response = await fetch("/api/test-emails",{method:"POST",headers:{Authorization:`Bearer ${session?.access_token || ""}`}});
+      const result = await response.json().catch(() => ({}));
+      testEmailMessage.textContent = response.ok ? `${result.sent} test emails sent to ${result.recipient}.` : (result.error || "Test emails could not be sent.");
+      testEmailMessage.style.color = response.ok ? "#15803d" : "#b42318";
+      sendTestEmails.disabled = false;
     });
 
     const { data:{ session } } = await client.auth.getSession();

@@ -6,7 +6,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261217-4"><link rel="stylesheet" href="assets/css/admin-fixes.css?v=20261217-4"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="assets/js/admin-auth.js?v=20261217-4" defer></script><script src="assets/js/admin.js?v=20261217-5" defer></script>
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261217-4"><link rel="stylesheet" href="assets/css/admin-fixes.css?v=20261217-4"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="assets/js/admin-auth.js?v=20261217-5" defer></script><script src="assets/js/admin.js?v=20261217-5" defer></script>
 </head>
 <body class="auth-pending">
 <section class="admin-auth" id="adminAuth" aria-live="polite" hidden>
@@ -124,6 +124,7 @@
       <section class="admin-view superadmin-only" id="view-users" data-title="Administrators" hidden>
         <div class="view-head"><div><p class="eyebrow">Superadmin only</p><h1>Administrators</h1><p>Invite new administrators, review registered users and control dashboard access. The protected superadmin account is never shown.</p></div><button class="secondary-button" id="refreshUsers" type="button">Refresh users</button></div>
         <form class="admin-invite panel" id="adminInviteForm"><div><small>Invite dashboard user</small><h2>Give new access</h2><p>The recipient receives a secure email link and automatically gets the selected role after signing in.</p></div><label>Email address<input id="adminInviteEmail" type="email" required placeholder="newadmin@example.com"></label><label>Access level<select id="adminInviteRole"><option value="admin">Admin, full access</option><option value="editor">Editor, content access</option></select></label><button class="primary-button" type="submit">Send invitation</button><span id="adminInviteMessage"></span></form>
+        <article class="panel admin-email-test"><div><small>Email previews</small><h2>Test all branded templates</h2><p>Send seven safe preview emails to the protected superadmin address. This does not change any account or registration data.</p></div><button class="secondary-button" id="sendTestEmails" type="button">Send all test emails</button><span id="testEmailMessage" role="status"></span></article>
         <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>User</th><th>Email</th><th>Access</th><th>Joined</th><th></th></tr></thead><tbody id="adminUsersTable"><tr><td colspan="5">Loading users...</td></tr></tbody></table></div></div>
       </section>
     </div>
