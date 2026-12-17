@@ -157,8 +157,9 @@ if (form) form.addEventListener("submit", async event => {
   const phone = form.phone.value.trim();
   const email = form.email.value.trim().toLowerCase();
   const players = form.players.value.trim();
-  const phoneDigits = phone.replace(/[\s()+-]/g, "");
-  const validPhone = /^(?:880)?01[3-9]\d{8}$/.test(phoneDigits);
+  const phoneDigits = phone.replace(/\D/g, "").replace(/^00880/, "880");
+  const validPhone = /^(?:01|8801)[3-9]\d{8}$/.test(phoneDigits);
+  const normalizedPhone = phoneDigits.replace(/^880/, "0");
   const validPlayers = !players || (/^\d+$/.test(players) && +players >= 5 && +players <= 30);
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
@@ -190,7 +191,7 @@ if (form) form.addEventListener("submit", async event => {
     season_id:season?.id || null,
     team_name:team,
     captain_name:captain,
-    phone:phoneDigits.replace(/^880/,""),
+    phone:normalizedPhone,
     email,
     player_count:players ? Number(players) : 11,
     status:"pending"
