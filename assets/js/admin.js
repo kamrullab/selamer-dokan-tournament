@@ -94,7 +94,7 @@ function formatKickoff(value) {
   return {date:`${get("year")}-${get("month")}-${get("day")}`,time:`${get("hour")}:${get("minute")}`};
 }
 
-async function loadRemoteData(showNotice = false) {
+async function loadRemoteData() {
   if (!window.sdtSupabase || remoteLoading) return;
   remoteLoading = true;
   try {
@@ -129,7 +129,6 @@ async function loadRemoteData(showNotice = false) {
     if (settings) state.settings = {tournamentName:settings.tournament_name,currentSeason:settings.current_season,registrationOpen:String(settings.registration_open),facebook:settings.facebook_url || "",location:settings.public_address || "",mapLabel:settings.map_label,mapLatitude:String(settings.map_latitude),mapLongitude:String(settings.map_longitude),contactPhone:settings.contact_phone || ""};
     populateSettingsForm();
     renderAll();
-    if (showNotice) toast("Dashboard synced with Supabase");
   } catch (error) {
     console.error(error);
     toast("Supabase sync failed: " + error.message);
@@ -554,5 +553,5 @@ function toast(message) {
 }
 
 renderAll();
-window.addEventListener("sdt-auth-ready", async () => { await loadRemoteData(true); subscribeRealtime(); }, {once:true});
-if (window.sdtSupabase && window.sdtAdminProfile) { loadRemoteData(true).then(subscribeRealtime); }
+window.addEventListener("sdt-auth-ready", async () => { await loadRemoteData(); subscribeRealtime(); }, {once:true});
+if (window.sdtSupabase && window.sdtAdminProfile) { loadRemoteData().then(subscribeRealtime); }
